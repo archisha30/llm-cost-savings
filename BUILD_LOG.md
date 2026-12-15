@@ -9,6 +9,7 @@
 - Folder skeleton for the engine, pricing, intake and app code.
 - `WorkloadLine` Zod schema with its TypeScript type inferred from it, plus tests for valid and invalid input.
 - Doc skeletons and `.env.example` (placeholder names only, no secrets).
+- Used Claude Code for the scaffolding.
 
 **Learned:**
 - Next.js generates some TypeScript types (e.g. `LayoutProps`) into `.next/`, which is gitignored. Plain `tsc --noEmit` passed on my machine but failed on a fresh clone. Running `next typegen` first fixes it, so testing a clean clone before trusting CI was worth it.
@@ -18,5 +19,6 @@
 **Stuck on:**
 - Vitest 5 wouldn't install next to the scaffold's `@types/node@20`. I bumped the types to v22 to match my local Node instead of forcing the install.
 - My first push failed because I pasted a command with placeholder text (`<your-username>`) still in it. I created the repo with `gh repo create` instead.
+- Haven't picked a product name yet (README still says `[NAME]`).
 
-**Tomorrow:** 
+**Tomorrow:** Collect real prices from each provider's official pricing page into PRICING_SOURCES.md, start MODEL_TIERS.md, and send messages to set up the 3 customer calls.

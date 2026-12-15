@@ -3,6 +3,7 @@
 ## Day 1 — 2026-12-15
 **Hours worked:** 3
 **Shipped today:**
+- Read the full brief, worked out the scope and a day-by-day plan, and chose the stack (Next.js over a Vite SPA because shareable report URLs need server-rendered Open Graph tags).
 - Next.js App Router + TypeScript (strict) + Tailwind + ESLint scaffold, pushed to GitHub.
 - Vitest set up; `lint`, `typecheck` and `test` npm scripts.
 - GitHub Actions CI that runs lint, typecheck and tests on every push to `main`. It is green.

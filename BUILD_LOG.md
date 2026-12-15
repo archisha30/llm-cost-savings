@@ -1,0 +1,8 @@
+# Build Log
+
+## Day 1 — 2026-12-15
+**Hours worked:** 
+**Shipped today:** 
+**Learned:** 
+**Stuck on:** 
+**Tomorrow:** 

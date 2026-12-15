@@ -1,8 +1,22 @@
 # Build Log
 
 ## Day 1 — 2026-12-15
-**Hours worked:** 
-**Shipped today:** 
-**Learned:** 
-**Stuck on:** 
+**Hours worked:** 3
+**Shipped today:**
+- Next.js App Router + TypeScript (strict) + Tailwind + ESLint scaffold, pushed to GitHub.
+- Vitest set up; `lint`, `typecheck` and `test` npm scripts.
+- GitHub Actions CI that runs lint, typecheck and tests on every push to `main`. It is green.
+- Folder skeleton for the engine, pricing, intake and app code.
+- `WorkloadLine` Zod schema with its TypeScript type inferred from it, plus tests for valid and invalid input.
+- Doc skeletons and `.env.example` (placeholder names only, no secrets).
+
+**Learned:**
+- Next.js generates some TypeScript types (e.g. `LayoutProps`) into `.next/`, which is gitignored. Plain `tsc --noEmit` passed on my machine but failed on a fresh clone. Running `next typegen` first fixes it, so testing a clean clone before trusting CI was worth it.
+- Inferring the type from the Zod schema (`z.infer`) keeps one source of truth: TypeScript checks my own code at build time, and Zod checks outside data (user input, LLM output) at runtime.
+- GitHub Actions' own steps have a runtime too. `checkout@v4` and `setup-node@v4` ran on Node 20, which is being retired, so I upgraded them to v7 (Node 24) after reading the release notes for breaking changes.
+
+**Stuck on:**
+- Vitest 5 wouldn't install next to the scaffold's `@types/node@20`. I bumped the types to v22 to match my local Node instead of forcing the install.
+- My first push failed because I pasted a command with placeholder text (`<your-username>`) still in it. I created the repo with `gh repo create` instead.
+
 **Tomorrow:** 

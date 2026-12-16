@@ -23,3 +23,10 @@
 - Haven't picked a product name yet (README still says `[NAME]`).
 
 **Tomorrow:** Collect real prices from each provider's official pricing page into PRICING_SOURCES.md, start MODEL_TIERS.md, and send messages to set up the 3 customer calls.
+
+## Day 2 — 2026-12-16
+**Hours worked:** 0.5
+**Shipped today:** Named the product Rightsize (engineers know "rightsizing" from cloud cost work, so the name explains the tool to the target user in one word). Added the ModelPrice type for the pricing table.
+**Learned:** Prices need cache and batch fields per model, not just input/output, because those levers differ by provider.
+**Stuck on:** Very little time today. Behind on pricing research.
+**Tomorrow:** Collect prices for all 6 providers from official pages into the pricing table and PRICING_SOURCES.md, start MODEL_TIERS.md, start the cost engine.

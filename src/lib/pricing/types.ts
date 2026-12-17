@@ -12,9 +12,13 @@ export type ModelPrice = {
   tier: ModelTier;
   inputPerMTok: number;
   outputPerMTok: number;
-  /** null when the provider has no prompt caching for this model. */
+  /**
+   * Price to write a prompt prefix into the cache. null when the provider
+   * lists no separate write price (e.g. automatic caching where the first
+   * request is billed as normal input) or the model has no caching.
+   */
   cacheWritePerMTok: number | null;
-  /** null when the provider has no prompt caching for this model. */
+  /** Price to read cached input tokens; null when the model has no caching. */
   cacheReadPerMTok: number | null;
   /** Discount for batch requests, 0-1 (0.5 = 50% off); null if no batch API. */
   batchDiscount: number | null;
@@ -22,4 +26,6 @@ export type ModelPrice = {
   sourceUrl: string;
   /** Date the prices were last checked, YYYY-MM-DD. */
   checkedOn: string;
+  /** Pricing rules that the numbers alone don't capture. */
+  notes?: string;
 };

@@ -30,3 +30,23 @@
 **Learned:** Prices need cache and batch fields per model, not just input/output, because those levers differ by provider.
 **Stuck on:** Very little time today. Behind on pricing research.
 **Tomorrow:** Collect prices for all 6 providers from official pages into the pricing table and PRICING_SOURCES.md, start MODEL_TIERS.md, start the cost engine.
+
+## Day 3 — 2026-12-17
+**Hours worked:** 2
+**Shipped today:**
+- Pricing table for 14 models from 5 providers (Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek): input, output, cache write/read and batch discount, each with its official source URL and check date. Used Claude Code to fetch each official pricing page and check every number against the page itself.
+- PRICING_SOURCES.md, generated from the code by a script (`npm run pricing:sources`) so the doc can't drift from the data.
+- `getPrice` lookup that throws a clear error for an unknown model, so a missing price can never count as $0.
+- First cost-engine function: current monthly cost per workload line, with hand-worked tests (including 0 requests = $0).
+
+**Learned:**
+- Providers price the same levers very differently: cache writes cost extra on Anthropic and OpenAI but are free (implicit) on Gemini 4 and DeepSeek, Gemini Flash-Lite charges cache storage per hour, DeepSeek has peak/off-peak pricing instead of a batch API, and Haiku costs more above 100K-token prompts. That's why ModelPrice needed a `notes` field.
+- Official pricing pages move and change: OpenAI's and Gemini's pages had new URLs, and Gemini's cache pricing changes on 2027-01-12. Recording a source URL and check date per price is what makes the numbers defensible.
+- Tests use a fixed test price instead of real prices, so updating prices won't break the engine tests.
+
+**Stuck on:**
+- Llama: Groq lists its Llama models as "Contact Sales" and Together lists Llama only under fine-tuning, so there's no official per-token price yet. The first commit message says "six providers" but only five are priced.
+- DeepSeek only lists two models, so it has no mid tier.
+- Choosing which model is flagship / mid / small per provider is a judgement call the pages don't make for me.
+
+**Tomorrow:** 

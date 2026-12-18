@@ -50,3 +50,23 @@
 - Choosing which model is flagship / mid / small per provider is a judgement call the pages don't make for me.
 
 **Tomorrow:** 
+
+## Day 4 — 2026-12-18
+**Hours worked:** 3
+**Shipped today:**
+- Sixth provider: GPT-OSS 120B and 20B on Groq (open-weight models on a hosted provider), with input, cached-input and batch prices from Groq's official docs. PRICING_SOURCES.md regenerated.
+- MODEL_TIERS.md and `tiers.ts`: a quality tier for every model on every task type, each backed by a public benchmark (Artificial Analysis evaluations, LMArena) or marked as judgment with a reason. Used Claude Code to fetch the leaderboards and read the scores from the pages.
+- Cost engine (`optimizeLine` / `optimizeWorkload`): applies downgrade, caching, batch, routing and the Meterline 20% commitment in a fixed order, and returns the recommended model, top 3 options and the saving from each lever.
+- Engine tests with hand-worked numbers, including one that checks the lever savings add up exactly to the total saving for every model, task type and requirement.
+- "Cost engine" section in ARCHITECTURE.md: the lever order, why that order, and the 90% / 30% / 20% assumptions.
+
+**Learned:**
+- Applying each lever to the cost the previous one left behind is what stops double-counting. If caching and batch were both measured against the original bill, they would both claim the same dollars.
+- Three tiers weren't enough. If every model counts as "cheapest that works", the cheapest model in the table gets recommended for everything, even agentic work where it scores under 1%. So I added a `not_suitable` tier.
+- Benchmarks don't cover every task type. There is no current benchmark for classification or summarisation, so those placements are judgment and say so.
+
+**Stuck on:**
+- Groq and Together list Llama as "contact sales" with no public per-token price, so I used GPT-OSS 120B and 20B on Groq as the open-weight provider. Groq only offers two sizes, so that provider has flagship and small but no mid tier.
+- Groq's batch discount doesn't stack with its caching discount, but the engine stacks them for every provider, so it slightly overstates savings on Groq lines that use both.
+
+**Tomorrow:** 

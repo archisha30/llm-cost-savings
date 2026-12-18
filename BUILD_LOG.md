@@ -69,4 +69,4 @@
 - Groq and Together list Llama as "contact sales" with no public per-token price, so I used GPT-OSS 120B and 20B on Groq as the open-weight provider. Groq only offers two sizes, so that provider has flagship and small but no mid tier.
 - Groq's batch discount doesn't stack with its caching discount, but the engine stacks them for every provider, so it slightly overstates savings on Groq lines that use both.
 
-**Tomorrow:** 
+**Tomorrow:** Fix tier strictness, rounding and Groq stacking; build the input form with saved state and the AI plain-English intake.

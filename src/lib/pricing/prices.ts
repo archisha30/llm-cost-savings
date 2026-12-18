@@ -1,7 +1,7 @@
 import type { ModelPrice } from "./types";
 
 // Every number below was copied from the provider's own pricing page on
-// 2026-12-17. Do not edit a price without re-checking its sourceUrl and
+// 2026-12-17 (Groq rows on 2026-12-18). Do not edit a price without re-checking its sourceUrl and
 // updating checkedOn, then regenerate PRICING_SOURCES.md
 // (npm run pricing:sources).
 
@@ -13,6 +13,12 @@ const GOOGLE_URL = "https://aistudio.google.com/docs/pricing";
 const MISTRAL_URL = "https://docs.mistral.ai/inference/pricing";
 const MISTRAL_BATCH_URL = "https://docs.mistral.ai/inference/batch-processing";
 const DEEPSEEK_URL = "https://api-docs.deepseek.com/quick_start/pricing";
+const GROQ_URL = "https://console.groq.com/docs/models";
+const GROQ_CACHE_URL = "https://console.groq.com/docs/prompt-caching";
+const GROQ_BATCH_URL = "https://console.groq.com/docs/batch";
+const GROQ_CHECKED_ON = "2026-12-18";
+
+const GROQ_NOTE = `Open-weight model (OpenAI GPT-OSS) hosted on Groq. Caching is automatic with no write fee; cached input is 50% off (${GROQ_CACHE_URL}). Batch is 50% off (${GROQ_BATCH_URL}), but the batch discount does not stack with the caching discount: all batch tokens are billed at the batch rate.`;
 
 const GEMINI_4_CACHE_NOTE =
   "Implicit caching only, with no cache-write fee as of 2026-12-17. The page warns that from 2027-01-12 cache writes on all Gemini 4 models cost 1.25x the input price.";
@@ -216,6 +222,35 @@ export const PRICES: readonly ModelPrice[] = [
     notes:
       "Served by DeepSeek-V4.1-Flash-1214. Peak rates (01:00-04:00 and 06:00-10:00 UTC, Monday-Friday). Off-peak rates are half: $0.15 input / $0.60 output / $0.003 cache hit. Caching is automatic: cache misses are billed at the input price. No batch pricing listed.",
   },
+
+  // Groq (open-weight models on a hosted provider). Only two GPT-OSS sizes
+  // have public prices, so there is no mid tier.
+  {
+    provider: "Groq",
+    model: "gpt-oss-120b",
+    tier: "flagship",
+    inputPerMTok: 0.33,
+    outputPerMTok: 0.71,
+    cacheWritePerMTok: null,
+    cacheReadPerMTok: 0.17,
+    batchDiscount: 0.5,
+    sourceUrl: GROQ_URL,
+    checkedOn: GROQ_CHECKED_ON,
+    notes: GROQ_NOTE,
+  },
+  {
+    provider: "Groq",
+    model: "gpt-oss-20b",
+    tier: "small",
+    inputPerMTok: 0.17,
+    outputPerMTok: 0.36,
+    cacheWritePerMTok: null,
+    cacheReadPerMTok: 0.09,
+    batchDiscount: 0.5,
+    sourceUrl: GROQ_URL,
+    checkedOn: GROQ_CHECKED_ON,
+    notes: GROQ_NOTE,
+  },
 ];
 
 /** Providers we could not price from an official page, and why. */
@@ -223,7 +258,11 @@ export const UNPRICED: readonly { provider: string; reason: string; urls: string
   {
     provider: "Llama (Groq / Together)",
     reason:
-      "Groq lists its Llama models (llama-3.1-8b-instant, llama-3.3-70b-versatile) as 'Contact Sales' with no public price, and Together's pricing page lists Llama only under fine-tuning, not serverless inference. No official per-token inference price found on 2026-12-17.",
-    urls: ["https://console.groq.com/docs/models", "https://www.together.ai/pricing"],
+      "Groq lists its Llama models (llama-3.1-8b-instant, llama-3.3-70b-versatile) as 'Contact Sales' with no public price. Together's Llama 3.3 70B, Llama 4 Scout and Llama 4 Maverick pages say 'Available on dedicated endpoints; contact for pricing', and its pricing page lists Llama only under fine-tuning. No official per-token inference price found on 2026-12-18, so GPT-OSS on Groq is used as the open-weight hosted provider instead.",
+    urls: [
+      "https://console.groq.com/docs/models",
+      "https://www.together.ai/pricing",
+      "https://www.together.ai/models/llama-3-3-70b",
+    ],
   },
 ];

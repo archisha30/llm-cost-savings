@@ -69,7 +69,18 @@ All prices are USD per 1M tokens, copied from each provider's official pricing p
 - Batch (deepseek-v4-pro): none listed — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-17
 - Batch (deepseek-flash): none listed — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-17
 
+## Groq
+- gpt-oss-120b (flagship): input $0.33 / output $0.71 per 1M tokens — https://console.groq.com/docs/models — checked 2026-12-18
+  - Note: Open-weight model (OpenAI GPT-OSS) hosted on Groq. Caching is automatic with no write fee; cached input is 50% off (https://console.groq.com/docs/prompt-caching). Batch is 50% off (https://console.groq.com/docs/batch), but the batch discount does not stack with the caching discount: all batch tokens are billed at the batch rate.
+- gpt-oss-20b (small): input $0.17 / output $0.36 per 1M tokens — https://console.groq.com/docs/models — checked 2026-12-18
+  - Note: Open-weight model (OpenAI GPT-OSS) hosted on Groq. Caching is automatic with no write fee; cached input is 50% off (https://console.groq.com/docs/prompt-caching). Batch is 50% off (https://console.groq.com/docs/batch), but the batch discount does not stack with the caching discount: all batch tokens are billed at the batch rate.
+- Prompt caching (gpt-oss-120b): write not listed separately / read $0.17 per 1M tokens — https://console.groq.com/docs/models — checked 2026-12-18
+- Prompt caching (gpt-oss-20b): write not listed separately / read $0.09 per 1M tokens — https://console.groq.com/docs/models — checked 2026-12-18
+- Batch (gpt-oss-120b): 50% off input and output — https://console.groq.com/docs/models — checked 2026-12-18
+- Batch (gpt-oss-20b): 50% off input and output — https://console.groq.com/docs/models — checked 2026-12-18
+
 ## Llama (Groq / Together)
-- Not priced: Groq lists its Llama models (llama-3.1-8b-instant, llama-3.3-70b-versatile) as 'Contact Sales' with no public price, and Together's pricing page lists Llama only under fine-tuning, not serverless inference. No official per-token inference price found on 2026-12-17.
+- Not priced: Groq lists its Llama models (llama-3.1-8b-instant, llama-3.3-70b-versatile) as 'Contact Sales' with no public price. Together's Llama 3.3 70B, Llama 4 Scout and Llama 4 Maverick pages say 'Available on dedicated endpoints; contact for pricing', and its pricing page lists Llama only under fine-tuning. No official per-token inference price found on 2026-12-18, so GPT-OSS on Groq is used as the open-weight hosted provider instead.
 - Checked: https://console.groq.com/docs/models
 - Checked: https://www.together.ai/pricing
+- Checked: https://www.together.ai/models/llama-3-3-70b

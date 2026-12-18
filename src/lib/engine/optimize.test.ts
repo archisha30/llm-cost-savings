@@ -1,0 +1,230 @@
+import { describe, expect, it } from "vitest";
+import { PRICES } from "../pricing/prices";
+import { TASK_TYPES, type WorkloadLine } from "../types";
+import { optimizeLine, optimizeWorkload, type LineResult } from "./optimize";
+
+// These tests use the real tables (prices.ts, checked 2026-12-17, and
+// tiers.ts), so the hand-worked numbers below must be redone if a price or
+// tier changes. Prices are USD per 1M tokens, so
+//   cost = requests × (input tokens × input price + output tokens × output price) / 1,000,000
+
+const line = (overrides: Partial<WorkloadLine>): WorkloadLine => ({
+  provider: "Anthropic",
+  model: "Claude Fable 5.2",
+  requestsPerMonth: 1000,
+  avgInputTokens: 1000,
+  avgOutputTokens: 1000,
+  taskType: "code_generation",
+  qualityRequirement: "frontier",
+  cachedPrefixShare: 0,
+  batchableShare: 0,
+  ...overrides,
+});
+
+const sumOfLevers = (r: LineResult) =>
+  r.leverSavings.downgrade +
+  r.leverSavings.caching +
+  r.leverSavings.batch +
+  r.leverSavings.routing +
+  r.leverSavings.commitment;
+
+describe("optimizeLine", () => {
+  it("frontier requirement: keeps the model, no downgrade", () => {
+    // Fable 5.2 ($8 in / $40 out): 1000 × (1000×8 + 1000×40) / 1M = $48.
+    // No downgrade, cache or batch. Routing: 30% of requests go to Haiku 5.5
+    // ($0.10 / $0.50): 1000 × (1000×0.1 + 1000×0.5) / 1M = $0.60.
+    //   0.7 × 48 + 0.3 × 0.60 = 33.60 + 0.18 = $33.78, so routing saves $14.22.
+    // Commitment: 20% of 33.78 = $6.756, final = $27.024.
+    const r = optimizeLine(line({}));
+    expect(r.recommendedModel).toEqual({ provider: "Anthropic", model: "Claude Fable 5.2" });
+    expect(r.baselineCost).toBeCloseTo(48, 6);
+    expect(r.leverSavings.downgrade).toBe(0);
+    expect(r.leverSavings.routing).toBeCloseTo(14.22, 6);
+    expect(r.leverSavings.commitment).toBeCloseTo(6.756, 6);
+    expect(r.finalCost).toBeCloseTo(27.024, 6);
+  });
+
+  it("cheapest requirement on a frontier model: downgrades", () => {
+    // gpt-6.3-astra ($8 / $40), 10,000 requests of 1000 in / 100 out:
+    //   10,000 × (1000×8 + 100×40) / 1M = $120.
+    // Every model is at least cheapest_that_works for classification. The
+    // cheapest is Ministral 3 (3B) ($0.10 / $0.10):
+    //   10,000 × (1000×0.1 + 100×0.1) / 1M = $1.10, so downgrade saves $118.90.
+    // Ministral has no caching and batch share is 0. Commitment: 20% of 1.10 = $0.22.
+    const r = optimizeLine(
+      line({
+        provider: "OpenAI",
+        model: "gpt-6.3-astra",
+        requestsPerMonth: 10_000,
+        avgOutputTokens: 100,
+        taskType: "classification_extraction",
+        qualityRequirement: "cheapest",
+      }),
+    );
+    expect(r.recommendedModel).toEqual({ provider: "Mistral", model: "Ministral 3 (3B)" });
+    expect(r.baselineCost).toBeCloseTo(120, 6);
+    expect(r.leverSavings.downgrade).toBeCloseTo(118.9, 6);
+    expect(r.leverSavings.commitment).toBeCloseTo(0.22, 6);
+    expect(r.finalCost).toBeCloseTo(0.88, 6);
+    expect(r.top3Options[0].model).toBe("Ministral 3 (3B)");
+    expect(r.top3Options).toHaveLength(3);
+  });
+
+  it("caching is priced on the recommended model, not the current one", () => {
+    // Fable 5.2, 1000 requests of 10,000 input tokens, no output: 1000 × 10,000 × 8 / 1M = $80.
+    // Cheapest good_enough-or-better model for rag_qa is Haiku 5.5 ($0.10 input),
+    // tied with gpt-6-luna on price; the tie goes to the provider name A-Z.
+    //   After downgrade: 1000 × 10,000 × 0.1 / 1M = $1.00.
+    // Caching half the input on Haiku: 90% reads at $0.01, 10% writes at $0.125
+    //   = $0.0215 per 1M cached tokens.
+    //   1000 × (5000×0.1 + 5000×0.0215) / 1M = $0.6075, so caching saves $0.3925.
+    // On Fable's cache prices (0.9×0.2 + 0.1×10 = 1.18) it would have been
+    //   80 - 1000 × (5000×8 + 5000×1.18) / 1M = 80 - 45.90 = $34.10. We must not get that.
+    const r = optimizeLine(
+      line({
+        avgInputTokens: 10_000,
+        avgOutputTokens: 0,
+        taskType: "rag_qa",
+        qualityRequirement: "good_enough",
+        cachedPrefixShare: 0.5,
+      }),
+    );
+    expect(r.recommendedModel.model).toBe("Claude Haiku 5.5");
+    expect(r.leverSavings.downgrade).toBeCloseTo(79, 6);
+    expect(r.leverSavings.caching).toBeCloseTo(0.3925, 6);
+    expect(r.leverSavings.caching).not.toBeCloseTo(34.1, 1);
+  });
+
+  it("batch saving is 0 when nothing is batchable", () => {
+    // Same $48 Fable line as the first test. With 0% batchable, no batch saving.
+    // With 50% batchable at a 50% discount: 48 × 0.5 × 0.5 = $12.
+    expect(optimizeLine(line({ batchableShare: 0 })).leverSavings.batch).toBe(0);
+    expect(optimizeLine(line({ batchableShare: 0.5 })).leverSavings.batch).toBeCloseTo(12, 6);
+  });
+
+  it("routing is 0 when a downgrade happened", () => {
+    // gpt-6.3-astra on code_generation, good_enough: the cheapest qualifying
+    // model is Haiku 5.5 (good_enough for code, $0.60 against $48). We already
+    // replaced the model, so there is nothing left to route away from.
+    const r = optimizeLine(
+      line({ provider: "OpenAI", model: "gpt-6.3-astra", qualityRequirement: "good_enough" }),
+    );
+    expect(r.recommendedModel.model).toBe("Claude Haiku 5.5");
+    expect(r.leverSavings.downgrade).toBeGreaterThan(0);
+    expect(r.leverSavings.routing).toBe(0);
+  });
+
+  it("lever savings add up exactly to baseline minus final (no double counting)", () => {
+    // Every lever but downgrade is active. Fable 5.2, agentic, frontier,
+    // 2000 requests of 4000 in / 500 out, 75% cached prefix, 40% batchable.
+    //   Baseline:   2000 × (4000×8 + 500×40) / 1M                      = $104.00
+    //   Caching:    3000 cached tokens at 0.9×0.2 + 0.1×10 = 1.18
+    //               2000 × (1000×8 + 3000×1.18 + 500×40) / 1M          = $63.08  (saves $40.92)
+    //   Batch:      63.08 × (1 - 0.4×0.5)                              = $50.464 (saves $12.616)
+    //   Routing:    Haiku after caching and batch:
+    //               2000 × (1000×0.1 + 3000×0.0215 + 500×0.5) / 1M × 0.8 = $0.6632
+    //               0.7 × 50.464 + 0.3 × 0.6632                        = $35.52376 (saves $14.94024)
+    //   Commitment: 20% of 35.52376                                    = $7.104752
+    //   Final:      35.52376 - 7.104752                                = $28.419008
+    //   Levers: 0 + 40.92 + 12.616 + 14.94024 + 7.104752 = 75.580992 = 104 - 28.419008
+    const r = optimizeLine(
+      line({
+        requestsPerMonth: 2000,
+        avgInputTokens: 4000,
+        avgOutputTokens: 500,
+        taskType: "agentic",
+        cachedPrefixShare: 0.75,
+        batchableShare: 0.4,
+      }),
+    );
+    expect(r.baselineCost).toBeCloseTo(104, 6);
+    expect(r.leverSavings.caching).toBeCloseTo(40.92, 6);
+    expect(r.leverSavings.batch).toBeCloseTo(12.616, 6);
+    expect(r.leverSavings.routing).toBeCloseTo(14.94024, 6);
+    expect(r.leverSavings.commitment).toBeCloseTo(7.104752, 6);
+    expect(r.finalCost).toBeCloseTo(28.419008, 6);
+    expect(Math.abs(r.baselineCost - r.finalCost - sumOfLevers(r))).toBeLessThan(0.01);
+  });
+
+  it("the no-double-counting invariant holds for every model, task and requirement", () => {
+    for (const price of PRICES) {
+      for (const taskType of TASK_TYPES) {
+        for (const qualityRequirement of ["frontier", "good_enough", "cheapest"] as const) {
+          const r = optimizeLine(
+            line({
+              provider: price.provider,
+              model: price.model,
+              requestsPerMonth: 50_000,
+              avgInputTokens: 3000,
+              avgOutputTokens: 400,
+              taskType,
+              qualityRequirement,
+              cachedPrefixShare: 0.6,
+              batchableShare: 0.3,
+            }),
+          );
+          expect(Math.abs(r.baselineCost - r.finalCost - sumOfLevers(r))).toBeLessThan(0.01);
+          for (const saving of Object.values(r.leverSavings)) {
+            expect(saving).toBeGreaterThanOrEqual(-1e-9);
+          }
+        }
+      }
+    }
+  });
+
+  it("already-efficient setup: the only saving is the 20% commitment", () => {
+    // Ministral 3 (3B) is the cheapest model in the table ($0.10 / $0.10) and
+    // the smallest Mistral model, so there is nothing to downgrade or route to.
+    // No cached prefix and nothing batchable.
+    //   100,000 × (1000×0.1 + 1000×0.1) / 1M = $20; commitment 20% = $4; final $16.
+    const r = optimizeLine(
+      line({
+        provider: "Mistral",
+        model: "Ministral 3 (3B)",
+        requestsPerMonth: 100_000,
+        taskType: "chat",
+        qualityRequirement: "cheapest",
+      }),
+    );
+    expect(r.baselineCost).toBeCloseTo(20, 6);
+    expect(r.leverSavings).toEqual({
+      downgrade: 0,
+      caching: 0,
+      batch: 0,
+      routing: 0,
+      commitment: expect.closeTo(4, 6),
+    });
+    expect(r.finalCost).toBeCloseTo(16, 6);
+  });
+});
+
+describe("optimizeWorkload", () => {
+  it("adds up the lines and multiplies by 12 for the year", () => {
+    // The $120 → $0.88 Astra line plus the $20 → $16 Ministral line:
+    //   monthly baseline 140, final 16.88; annual baseline 1680, final 202.56.
+    const result = optimizeWorkload([
+      line({
+        provider: "OpenAI",
+        model: "gpt-6.3-astra",
+        requestsPerMonth: 10_000,
+        avgOutputTokens: 100,
+        taskType: "classification_extraction",
+        qualityRequirement: "cheapest",
+      }),
+      line({
+        provider: "Mistral",
+        model: "Ministral 3 (3B)",
+        requestsPerMonth: 100_000,
+        taskType: "chat",
+        qualityRequirement: "cheapest",
+      }),
+    ]);
+    expect(result.lines).toHaveLength(2);
+    expect(result.monthly.baselineCost).toBeCloseTo(140, 6);
+    expect(result.monthly.finalCost).toBeCloseTo(16.88, 6);
+    expect(result.monthly.savings).toBeCloseTo(123.12, 6);
+    expect(result.annual.baselineCost).toBeCloseTo(1680, 6);
+    expect(result.annual.finalCost).toBeCloseTo(202.56, 6);
+    expect(result.annual.leverSavings.commitment).toBeCloseTo((0.22 + 4) * 12, 6);
+  });
+});

@@ -70,3 +70,28 @@
 - Groq's batch discount doesn't stack with its caching discount, but the engine stacks them for every provider, so it slightly overstates savings on Groq lines that use both.
 
 **Tomorrow:** Fix tier strictness, rounding and Groq stacking; build the input form with saved state and the AI plain-English intake.
+
+## Day 5 — 2026-12-20
+**Hours worked:** 4
+**Shipped today:**
+- Engine fixes: every money value is rounded to cents and the lever savings still add up exactly. Batch and cache discounts no longer stack where the provider's docs don't support it (Groq, Mistral).
+- Tighter quality tiers: each provider's smallest model now has a ceiling, so good-enough chat no longer jumps from a flagship to the smallest model for a 99% saving. MODEL_TIERS.md lists every change with its reason.
+- A warning when the recommended model is from a different provider.
+- Multi-line workload form with inline errors, keyboard support and state that survives a reload. Results are raw JSON for now.
+- Plain-English intake (`POST /api/intake`, Gemini Flash-Lite): fills in the form and marks guessed values as "inferred". It has a 10-second timeout, strict schema checks, a limit of 5 requests per IP per hour, a $1 daily cap and a kill switch.
+- PROMPTS.md with the full prompt, the output schema and the reason for each rule. The test suite is now 88 tests, and none of them call a real LLM.
+- Used Claude Code to write the code and tests, and to re-read the provider docs and benchmark pages.
+
+**Learned:**
+- Benchmarks move quickly. Artificial Analysis released new versions of two benchmarks after I read them on 18 Dec, which moved Claude Sonnet 5.5 and gpt-6.2-sol from frontier to good_enough for agentic work. Recording the version and check date next to each score is what made that visible.
+- A spend cap has to set the money aside before the call, not add it up afterwards. Otherwise several calls at the same moment can all pass the check and go over the cap together.
+- Lint, typecheck and tests can all pass while the production build fails. Reading the kill switch on the page broke `next build`, and only running the build showed it.
+
+**Stuck on:**
+- Nothing pushed on 19 Dec because I was studying for my end-semester exams, so the Day 5 work landed a day late.
+- Good-enough classification, summarisation and RAG still recommend Claude Haiku 5.5 over a flagship for about 99% savings. A benchmark supports it for RAG, but the other two are judgment.
+- deepseek-flash scores 75.8% on the agentic benchmark, but my smallest-model rule caps it at cheapest_that_works.
+- The rate limit and daily cap are in memory, so they reset on restart and aren't shared between servers until Supabase is in.
+- The intake has only been tested against a fake Gemini so far, not the real API.
+
+**Tomorrow:** Back the rate limit and spend cap with Supabase; build the results page with a shareable link and preview image.

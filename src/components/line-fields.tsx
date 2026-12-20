@@ -42,12 +42,14 @@ function Field({
   label,
   hint,
   error,
+  inferred,
   children,
 }: {
   id: string;
   label: ReactNode;
   hint?: string;
   error?: string;
+  inferred: boolean;
   children: (control: ControlProps) => ReactNode;
 }) {
   const hintId = `${id}-hint`;
@@ -57,6 +59,11 @@ function Field({
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium">
         {label}
+        {inferred && (
+          <span className="ml-2 rounded bg-amber-200 px-1.5 py-0.5 text-xs font-semibold text-amber-950">
+            inferred
+          </span>
+        )}
       </label>
       {children({
         id,
@@ -94,6 +101,7 @@ export function LineFields({
     label,
     hint,
     error: errors[name],
+    inferred: line.inferred.includes(name),
   });
 
   const numberField = (

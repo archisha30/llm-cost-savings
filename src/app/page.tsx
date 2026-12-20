@@ -1,4 +1,14 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { WorkloadForm } from "@/components/workload-form";
+import { getIntakeKey } from "@/lib/intake/config";
+
+/** Reads the AI intake kill switch on every request, not once at build time. */
+async function WorkloadFormWithIntake() {
+  await connection();
+  // Only this yes/no reaches the browser, never the key.
+  return <WorkloadForm intakeEnabled={getIntakeKey() !== null} />;
+}
 
 export default function Home() {
   return (
@@ -10,7 +20,9 @@ export default function Home() {
           for each kind of job you run.
         </p>
       </header>
-      <WorkloadForm />
+      <Suspense fallback={<p>Loading the form…</p>}>
+        <WorkloadFormWithIntake />
+      </Suspense>
     </main>
   );
 }

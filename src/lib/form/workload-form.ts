@@ -1,5 +1,6 @@
 // The form's own state and how it turns into WorkloadLines. No React here, so
 // it can be unit-tested.
+import type { IntakeLine } from "../intake/schema";
 import { PRICES } from "../pricing/prices";
 import {
   QUALITY_REQUIREMENTS,
@@ -25,6 +26,8 @@ export type FormLine = {
   qualityRequirement: QualityRequirement;
   cachedPrefixShare: number;
   batchableShare: number;
+  /** Fields the AI intake guessed and the user hasn't changed yet. */
+  inferred: FieldName[];
 };
 
 export type FieldName = keyof WorkloadLine;
@@ -59,6 +62,20 @@ export function emptyLine(): FormLine {
     qualityRequirement: "good_enough",
     cachedPrefixShare: 0,
     batchableShare: 0,
+    inferred: [],
+  };
+}
+
+/** Turns a checked AI intake line into a form line, remembering what was inferred. */
+export function fromIntake({ line, sources }: IntakeLine): FormLine {
+  return {
+    ...line,
+    requestsPerMonth: String(line.requestsPerMonth),
+    avgInputTokens: String(line.avgInputTokens),
+    avgOutputTokens: String(line.avgOutputTokens),
+    cachedPrefixShare: Math.round(line.cachedPrefixShare * 100),
+    batchableShare: Math.round(line.batchableShare * 100),
+    inferred: FIELD_ORDER.filter((field) => sources[field] === "inferred"),
   };
 }
 
@@ -129,6 +146,9 @@ export function restoreLines(saved: unknown): FormLine[] {
           blank.qualityRequirement,
         cachedPrefixShare: isPercent(raw.cachedPrefixShare) ? raw.cachedPrefixShare : 0,
         batchableShare: isPercent(raw.batchableShare) ? raw.batchableShare : 0,
+        inferred: FIELD_ORDER.filter(
+          (field) => Array.isArray(raw.inferred) && raw.inferred.includes(field),
+        ),
       };
     });
   return lines.length > 0 ? lines : [emptyLine()];

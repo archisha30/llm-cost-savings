@@ -22,6 +22,12 @@ export type ModelPrice = {
   cacheReadPerMTok: number | null;
   /** Discount for batch requests, 0-1 (0.5 = 50% off); null if no batch API. */
   batchDiscount: number | null;
+  /**
+   * True when the provider's docs say (or its batch price table shows) that a
+   * cached token in a batch request gets both discounts. False when they say
+   * it doesn't, or say nothing: we never claim a saving we can't source.
+   */
+  batchStacksWithCache: boolean;
   /** Official page the prices were taken from. */
   sourceUrl: string;
   /** Date the prices were last checked, YYYY-MM-DD. */

@@ -23,6 +23,20 @@ const GROQ_NOTE = `Open-weight model (OpenAI GPT-OSS) hosted on Groq. Caching is
 const GEMINI_4_CACHE_NOTE =
   "Implicit caching only, with no cache-write fee as of 2026-12-17. The page warns that from 2027-01-12 cache writes on all Gemini 4 models cost 1.25x the input price.";
 
+// batchStacksWithCache, checked against official docs on 2026-12-20:
+// - Anthropic, true: "Cache multipliers stack with other pricing modifiers,
+//   including the Batch API discount" (pricing page).
+// - OpenAI, true: the Batch price table lists cached input at half the
+//   standard cached price (pricing page).
+// - Google, true: the Batch price tables list context caching at half the
+//   standard caching price (pricing page). The batch guide says batch cache
+//   hits pay "standard context caching rates", which conflicts; we follow the
+//   pricing page.
+// - Mistral, false: neither the batch nor the caching docs mention combining them.
+// - DeepSeek, false: no batch API, so it never applies.
+// - Groq, false: "The batch discount does not stack with prompt caching
+//   discounts" (batch docs).
+
 export const PRICES: readonly ModelPrice[] = [
   // Anthropic
   {
@@ -34,6 +48,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: 10,
     cacheReadPerMTok: 0.2,
     batchDiscount: 0.5,
+    batchStacksWithCache: true,
     sourceUrl: ANTHROPIC_URL,
     checkedOn: CHECKED_ON,
     notes: "Cache write is the 5-minute rate; 1-hour cache writes cost $16 per 1M tokens.",
@@ -47,6 +62,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: 2.5,
     cacheReadPerMTok: 0.1,
     batchDiscount: 0.5,
+    batchStacksWithCache: true,
     sourceUrl: ANTHROPIC_URL,
     checkedOn: CHECKED_ON,
     notes: "Cache write is the 5-minute rate; 1-hour cache writes cost $4 per 1M tokens.",
@@ -60,6 +76,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: 0.125,
     cacheReadPerMTok: 0.01,
     batchDiscount: 0.5,
+    batchStacksWithCache: true,
     sourceUrl: ANTHROPIC_URL,
     checkedOn: CHECKED_ON,
     notes:
@@ -76,6 +93,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: 10,
     cacheReadPerMTok: 0.4,
     batchDiscount: 0.5,
+    batchStacksWithCache: true,
     sourceUrl: OPENAI_URL,
     checkedOn: CHECKED_ON,
     notes:
@@ -90,6 +108,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: 2.5,
     cacheReadPerMTok: 0.1,
     batchDiscount: 0.5,
+    batchStacksWithCache: true,
     sourceUrl: OPENAI_URL,
     checkedOn: CHECKED_ON,
     notes:
@@ -104,6 +123,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: 0.125,
     cacheReadPerMTok: 0.01,
     batchDiscount: 0.5,
+    batchStacksWithCache: true,
     sourceUrl: OPENAI_URL,
     checkedOn: CHECKED_ON,
     notes:
@@ -120,6 +140,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: 0.2,
     batchDiscount: 0.5,
+    batchStacksWithCache: true,
     sourceUrl: GOOGLE_URL,
     checkedOn: CHECKED_ON,
     notes: GEMINI_4_CACHE_NOTE,
@@ -133,6 +154,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: 0.075,
     batchDiscount: 0.5,
+    batchStacksWithCache: true,
     sourceUrl: GOOGLE_URL,
     checkedOn: CHECKED_ON,
     notes: GEMINI_4_CACHE_NOTE,
@@ -146,6 +168,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: 0.03,
     batchDiscount: 0.5,
+    batchStacksWithCache: true,
     sourceUrl: GOOGLE_URL,
     checkedOn: CHECKED_ON,
     notes:
@@ -162,6 +185,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: 0.07,
     batchDiscount: 0.5,
+    batchStacksWithCache: false,
     sourceUrl: MISTRAL_URL,
     checkedOn: CHECKED_ON,
     notes: `No cache-write price listed. Batch 50% discount from ${MISTRAL_BATCH_URL}.`,
@@ -175,6 +199,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: null,
     batchDiscount: 0.5,
+    batchStacksWithCache: false,
     sourceUrl: MISTRAL_URL,
     checkedOn: CHECKED_ON,
     notes: `No cached-input price listed for this model. Batch 50% discount from ${MISTRAL_BATCH_URL}.`,
@@ -188,6 +213,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: null,
     batchDiscount: 0.5,
+    batchStacksWithCache: false,
     sourceUrl: MISTRAL_URL,
     checkedOn: CHECKED_ON,
     notes: `No cached-input price listed for this model. Batch 50% discount from ${MISTRAL_BATCH_URL}.`,
@@ -203,6 +229,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: 0.044,
     batchDiscount: null,
+    batchStacksWithCache: false,
     sourceUrl: DEEPSEEK_URL,
     checkedOn: CHECKED_ON,
     notes:
@@ -217,6 +244,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: 0.006,
     batchDiscount: null,
+    batchStacksWithCache: false,
     sourceUrl: DEEPSEEK_URL,
     checkedOn: CHECKED_ON,
     notes:
@@ -234,6 +262,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: 0.17,
     batchDiscount: 0.5,
+    batchStacksWithCache: false,
     sourceUrl: GROQ_URL,
     checkedOn: GROQ_CHECKED_ON,
     notes: GROQ_NOTE,
@@ -247,6 +276,7 @@ export const PRICES: readonly ModelPrice[] = [
     cacheWritePerMTok: null,
     cacheReadPerMTok: 0.09,
     batchDiscount: 0.5,
+    batchStacksWithCache: false,
     sourceUrl: GROQ_URL,
     checkedOn: GROQ_CHECKED_ON,
     notes: GROQ_NOTE,

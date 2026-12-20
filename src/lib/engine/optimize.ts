@@ -89,15 +89,19 @@ function cachedCost(line: WorkloadLine, price: ModelPrice): number {
   return (line.requestsPerMonth * (inputCost + outputCost)) / TOKENS_PER_MILLION;
 }
 
-/** Applies the batch discount to the batchable share of a cost. */
-function batchedCost(cost: number, line: WorkloadLine, price: ModelPrice): number {
-  if (price.batchDiscount === null) return cost;
-  return cost * (1 - line.batchableShare * price.batchDiscount);
-}
-
-/** Monthly cost on a model after caching and batch. */
+/**
+ * Monthly cost after caching, with the batch discount on the batchable share.
+ * Where the provider doesn't stack the two discounts, each batchable request
+ * gets only the larger one: either the cached price, or the batch price with
+ * no caching, whichever is cheaper.
+ */
 function cachedAndBatchedCost(line: WorkloadLine, price: ModelPrice): number {
-  return batchedCost(cachedCost(line, price), line, price);
+  const cached = cachedCost(line, price);
+  if (price.batchDiscount === null) return cached;
+  const batched = price.batchStacksWithCache
+    ? cached * (1 - price.batchDiscount)
+    : Math.min(cached, currentMonthlyCost(line, price) * (1 - price.batchDiscount));
+  return (1 - line.batchableShare) * cached + line.batchableShare * batched;
 }
 
 /** Models that meet the line's requirement, cheapest list cost first. */
@@ -147,7 +151,8 @@ function tradeOff(
  *
  *   a) downgrade  - cheapest model whose tier meets the requirement
  *   b) caching    - on the recommended model's cache prices
- *   c) batch      - on the batchable share, after caching
+ *   c) batch      - on the batchable share, after caching (the larger of the
+ *                   two discounts where a provider does not stack them)
  *   d) routing    - only if no downgrade happened
  *   e) commitment - Meterline's 20% off what is left
  *
@@ -176,7 +181,7 @@ export function optimizeLine(line: WorkloadLine): LineResult {
 
   // b) Caching and c) batch, on the recommended model's prices.
   const afterCaching = cachedCost(line, recommended);
-  const afterBatch = batchedCost(afterCaching, line, recommended);
+  const afterBatch = cachedAndBatchedCost(line, recommended);
 
   // d) Routing: only when we kept the model. If we already replaced it,
   // there is nothing left to route away from.

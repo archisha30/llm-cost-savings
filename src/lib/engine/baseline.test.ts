@@ -13,6 +13,7 @@ const testPrice = (inputPerMTok: number, outputPerMTok: number): ModelPrice => (
   cacheWritePerMTok: null,
   cacheReadPerMTok: null,
   batchDiscount: null,
+  batchStacksWithCache: true,
   sourceUrl: "https://example.com",
   checkedOn: "2026-12-17",
 });

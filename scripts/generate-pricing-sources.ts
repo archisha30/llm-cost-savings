@@ -18,7 +18,14 @@ function cachingLine(p: ModelPrice): string {
 function batchLine(p: ModelPrice): string {
   const value =
     p.batchDiscount === null ? "none listed" : `${p.batchDiscount * 100}% off input and output`;
-  return `- Batch (${p.model}): ${value} ${stamp(p)}`;
+  // Stacking only matters for a model that has both discounts.
+  const stacking =
+    p.batchDiscount === null || p.cacheReadPerMTok === null
+      ? ""
+      : p.batchStacksWithCache
+        ? ", stacks with caching"
+        : ", not stacked with caching";
+  return `- Batch (${p.model}): ${value}${stacking} ${stamp(p)}`;
 }
 
 const providers = [...new Set(PRICES.map((p) => p.provider))];

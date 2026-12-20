@@ -39,6 +39,6 @@ The order also follows how the decisions depend on each other:
 
 ### Known limits
 
-- **Groq batch:** Groq's batch discount does not stack with its caching discount. On Groq, batched requests are billed at half the list price rather than half the cached price. The engine applies batch after caching for every provider, so it slightly overstates the saving on a Groq line that uses both.
+- **Batch plus caching:** some providers give both discounts on the same tokens and some do not (`batchStacksWithCache` in `prices.ts`). Groq says they do not stack. Mistral's docs do not say, so we assume they do not. For these, each batchable request gets only the larger discount.
 - **Tiers:** tiers come from public benchmarks and, where none exist, judgment (MODEL_TIERS.md). They describe the model at its top setting, not the user's own prompts.
 - **Ties:** when two models cost the same, the current model wins, then providers in alphabetical order. That keeps results deterministic.

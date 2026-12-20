@@ -105,6 +105,48 @@ describe("optimizeLine", () => {
     expect(optimizeLine(line({ batchableShare: 0.5 })).leverSavings.batch).toBe(12);
   });
 
+  it("batch and caching don't stack where the provider says so: batch wins", () => {
+    // gpt-oss-120b on Groq ($0.33 in, $0.17 cached), 1,000,000 requests of
+    // 1000 input tokens, no output, everything cacheable and batchable.
+    //   Baseline: 1,000,000 × 1000 × 0.33 / 1M = $330.
+    //   Caching:  0.9×0.17 + 0.1×0.33 = 0.186 per 1M → $186 (saves $144).
+    //   Batch without caching: 330 × 0.5 = $165, cheaper than $186, so batch
+    //   adds only 186 - 165 = $21. Stacking would have claimed 186 × 0.5 = $93.
+    const r = optimizeLine(
+      line({
+        provider: "Groq",
+        model: "gpt-oss-120b",
+        requestsPerMonth: 1_000_000,
+        avgOutputTokens: 0,
+        taskType: "chat",
+        cachedPrefixShare: 1,
+        batchableShare: 1,
+      }),
+    );
+    expect(r.baselineCost).toBe(330);
+    expect(r.leverSavings.caching).toBe(144);
+    expect(r.leverSavings.batch).toBe(21);
+  });
+
+  it("batch and caching don't stack where the docs are silent: caching wins", () => {
+    // Mistral Large 4 ($0.70 in, $0.07 cached), same traffic.
+    //   Baseline $700. Caching: 0.9×0.07 + 0.1×0.70 = 0.133 per 1M → $133.
+    //   Batch without caching: 700 × 0.5 = $350, worse than $133, so batch adds $0.
+    const r = optimizeLine(
+      line({
+        provider: "Mistral",
+        model: "Mistral Large 4",
+        requestsPerMonth: 1_000_000,
+        avgOutputTokens: 0,
+        taskType: "chat",
+        cachedPrefixShare: 1,
+        batchableShare: 1,
+      }),
+    );
+    expect(r.leverSavings.caching).toBe(567);
+    expect(r.leverSavings.batch).toBe(0);
+  });
+
   it("routing is 0 when a downgrade happened", () => {
     // gpt-6.3-astra on code_generation, good_enough: the cheapest qualifying
     // model is Haiku 5.5 (good_enough for code, $0.60 against $48). We already

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { emptyLine, restoreLines, validateLine, type FormLine } from "./workload-form";
+import {
+  emptyLine,
+  fromIntake,
+  restoreLines,
+  validateLine,
+  type FormLine,
+} from "./workload-form";
 
 const filled: FormLine = {
   ...emptyLine(),
@@ -54,5 +60,38 @@ describe("restoreLines", () => {
     expect(restoreLines([{ ...filled, model: "gpt-old", cachedPrefixShare: 900 }])).toEqual([
       { ...filled, model: "", cachedPrefixShare: 0 },
     ]);
+  });
+});
+
+describe("fromIntake", () => {
+  it("fills the form and remembers which values were inferred", () => {
+    const form = fromIntake({
+      line: {
+        provider: "OpenAI",
+        model: "gpt-6.2-sol",
+        requestsPerMonth: 40_000,
+        avgInputTokens: 3500,
+        avgOutputTokens: 300,
+        taskType: "chat",
+        qualityRequirement: "good_enough",
+        cachedPrefixShare: 0.7,
+        batchableShare: 0,
+      },
+      sources: {
+        provider: "stated",
+        model: "inferred",
+        requestsPerMonth: "stated",
+        avgInputTokens: "inferred",
+        avgOutputTokens: "stated",
+        taskType: "stated",
+        qualityRequirement: "stated",
+        cachedPrefixShare: "inferred",
+        batchableShare: "stated",
+      },
+    });
+    expect(form.requestsPerMonth).toBe("40000");
+    expect(form.cachedPrefixShare).toBe(70);
+    expect(form.inferred).toEqual(["model", "avgInputTokens", "cachedPrefixShare"]);
+    expect(validateLine(form).ok).toBe(true);
   });
 });

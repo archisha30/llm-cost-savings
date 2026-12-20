@@ -19,6 +19,16 @@ describe("TIERS", () => {
     }
   });
 
+  it("caps every smallest model: never frontier, never good_enough for code or agentic", () => {
+    for (const { model } of PRICES.filter((p) => p.tier === "small")) {
+      for (const taskType of TASK_TYPES) {
+        expect(getTier(taskType, model), `${model} on ${taskType}`).not.toBe("frontier");
+      }
+      expect(getTier("code_generation", model), model).not.toBe("good_enough");
+      expect(getTier("agentic", model), model).not.toBe("good_enough");
+    }
+  });
+
   it("throws for an unknown model", () => {
     expect(() => getTier("chat", "made-up-model")).toThrow(/No quality tier/);
   });

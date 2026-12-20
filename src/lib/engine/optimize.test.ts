@@ -149,14 +149,30 @@ describe("optimizeLine", () => {
 
   it("routing is 0 when a downgrade happened", () => {
     // gpt-6.3-astra on code_generation, good_enough: the cheapest qualifying
-    // model is Haiku 5.5 (good_enough for code, $0.60 against $48). We already
-    // replaced the model, so there is nothing left to route away from.
+    // model is gemini-4-hydrogen ($1.50 / $7.50):
+    //   1000 × (1000×1.5 + 1000×7.5) / 1M = $9 against $48, saving $39.
+    // We already replaced the model, so there is nothing left to route away from.
     const r = optimizeLine(
       line({ provider: "OpenAI", model: "gpt-6.3-astra", qualityRequirement: "good_enough" }),
     );
-    expect(r.recommendedModel.model).toBe("Claude Haiku 5.5");
-    expect(r.leverSavings.downgrade).toBeGreaterThan(0);
+    expect(r.recommendedModel.model).toBe("gemini-4-hydrogen");
+    expect(r.leverSavings.downgrade).toBe(39);
     expect(r.leverSavings.routing).toBe(0);
+  });
+
+  it("good_enough chat never goes from a flagship to a smallest model", () => {
+    for (const flagship of PRICES.filter((p) => p.tier === "flagship")) {
+      const r = optimizeLine(
+        line({
+          provider: flagship.provider,
+          model: flagship.model,
+          taskType: "chat",
+          qualityRequirement: "good_enough",
+        }),
+      );
+      const picked = PRICES.find((p) => p.model === r.recommendedModel.model);
+      expect(picked?.tier, `${flagship.model} → ${picked?.model}`).not.toBe("small");
+    }
   });
 
   it("lever savings add up exactly to baseline minus final (no double counting)", () => {

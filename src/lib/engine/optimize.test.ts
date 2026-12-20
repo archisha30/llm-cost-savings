@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { PRICES } from "../pricing/prices";
 import { TASK_TYPES, type WorkloadLine } from "../types";
 import { roundCents } from "./money";
-import { optimizeLine, optimizeWorkload, type LineResult } from "./optimize";
+import {
+  optimizeLine,
+  optimizeWorkload,
+  PROVIDER_SWITCH_WARNING,
+  type LineResult,
+} from "./optimize";
 
 // These tests use the real tables (prices.ts, checked 2026-12-17, and
 // tiers.ts), so the hand-worked numbers below must be redone if a price or
@@ -158,6 +163,31 @@ describe("optimizeLine", () => {
     expect(r.recommendedModel.model).toBe("gemini-4-hydrogen");
     expect(r.leverSavings.downgrade).toBe(39);
     expect(r.leverSavings.routing).toBe(0);
+  });
+
+  it("flags a recommendation from a different provider, with a warning", () => {
+    // gpt-6.3-astra → gemini-4-hydrogen (see the routing test above).
+    const r = optimizeLine(
+      line({ provider: "OpenAI", model: "gpt-6.3-astra", qualityRequirement: "good_enough" }),
+    );
+    expect(r.recommendedModel.provider).toBe("Google Gemini");
+    expect(r.switchesProvider).toBe(true);
+    expect(r.warning).toBe(PROVIDER_SWITCH_WARNING);
+  });
+
+  it("does not flag a cheaper model from the same provider, or no change at all", () => {
+    // Fable 5.2 → Haiku 5.5 for rag_qa stays with Anthropic.
+    const sameProvider = optimizeLine(
+      line({ taskType: "rag_qa", qualityRequirement: "good_enough" }),
+    );
+    expect(sameProvider.recommendedModel).toEqual({
+      provider: "Anthropic",
+      model: "Claude Haiku 5.5",
+    });
+    for (const r of [sameProvider, optimizeLine(line({}))]) {
+      expect(r.switchesProvider).toBe(false);
+      expect(r.warning).toBeNull();
+    }
   });
 
   it("good_enough chat never goes from a flagship to a smallest model", () => {

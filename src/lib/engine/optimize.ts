@@ -30,6 +30,10 @@ export const ROUTABLE_SHARE = 0.3;
 /** Meterline's committed-capacity discount: a flat 20% off the final bill. */
 export const COMMITMENT_DISCOUNT = 0.2;
 
+/** Shown when the recommended model is sold by a different provider. */
+export const PROVIDER_SWITCH_WARNING =
+  "Switching provider means re-testing prompts and a new contract";
+
 export type LeverSavings = {
   downgrade: number;
   caching: number;
@@ -51,6 +55,10 @@ export type LineResult = {
   baselineCost: number;
   finalCost: number;
   recommendedModel: { provider: string; model: string };
+  /** True when the recommended model is sold by a different provider than today's. */
+  switchesProvider: boolean;
+  /** What to watch out for with this recommendation; null when there is nothing. */
+  warning: string | null;
   oneSentenceReason: string;
   top3Options: ModelOption[];
   /** USD per month saved by each lever, applied in this order. */
@@ -222,6 +230,8 @@ export function optimizeLine(line: WorkloadLine): LineResult {
     commitment: roundCents(bill.routing - bill.commitment),
   };
 
+  const switchesProvider = recommended.provider !== current.provider;
+
   const bar = `your ${label(line.qualityRequirement)} bar for ${label(line.taskType)}`;
   let oneSentenceReason: string;
   if (line.qualityRequirement === "frontier") {
@@ -238,6 +248,8 @@ export function optimizeLine(line: WorkloadLine): LineResult {
     baselineCost: bill.today,
     finalCost: bill.commitment,
     recommendedModel: { provider: recommended.provider, model: recommended.model },
+    switchesProvider,
+    warning: switchesProvider ? PROVIDER_SWITCH_WARNING : null,
     oneSentenceReason,
     top3Options: options.slice(0, 3).map((o) => ({
       provider: o.price.provider,

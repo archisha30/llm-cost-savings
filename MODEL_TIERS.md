@@ -189,7 +189,7 @@ This cap is my judgment, not something the benchmarks say. The scores are measur
 | gpt-oss-120b | not_suitable | [benchmark](https://artificialanalysis.ai/evaluations/automationbench-aa) | AutomationBench-AA v1.5 0.0% |
 | gpt-oss-20b | not_suitable | [benchmark](https://artificialanalysis.ai/evaluations/automationbench-aa) | AutomationBench-AA v1.0.6 0.2%; no v1.5 score yet |
 
-## What changed on Day 5, and why
+## What changed on Day 6, and why
 
 | Task type | Model | Before | Now | Why |
 | --- | --- | --- | --- | --- |

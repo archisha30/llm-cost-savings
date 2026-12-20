@@ -71,7 +71,13 @@
 
 **Tomorrow:** Fix tier strictness, rounding and Groq stacking; build the input form with saved state and the AI plain-English intake.
 
-## Day 5 — 2026-12-20
+## Day 5 — 2026-12-19
+**Hours worked:** 0
+**Shipped today:** Nothing. I was studying for my end-semester exams.
+
+**Tomorrow:** Do the work planned for today: engine fixes, the input form and the AI plain-English intake.
+
+## Day 6 — 2026-12-20
 **Hours worked:** 4
 **Shipped today:**
 - Engine fixes: every money value is rounded to cents and the lever savings still add up exactly. Batch and cache discounts no longer stack where the provider's docs don't support it (Groq, Mistral).
@@ -88,10 +94,10 @@
 - Lint, typecheck and tests can all pass while the production build fails. Reading the kill switch on the page broke `next build`, and only running the build showed it.
 
 **Stuck on:**
-- Nothing pushed on 19 Dec because I was studying for my end-semester exams, so the Day 5 work landed a day late.
+- No work on 19 Dec because of my end-semester exams, so the work planned for Day 5 landed a day late.
 - Good-enough classification, summarisation and RAG still recommend Claude Haiku 5.5 over a flagship for about 99% savings. A benchmark supports it for RAG, but the other two are judgment.
 - deepseek-flash scores 75.8% on the agentic benchmark, but my smallest-model rule caps it at cheapest_that_works.
 - The rate limit and daily cap are in memory, so they reset on restart and aren't shared between servers until Supabase is in.
 - The intake has had only one test against the real Gemini API so far, using the brief's example. It worked: two workloads in about 3 seconds, with guesses marked as inferred. Messier descriptions are still untested.
 
-**Tomorrow:** Back the rate limit and spend cap with Supabase; build the results page with a shareable link and preview image.
+**Tomorrow:** Results page, deploy, required docs, submit. Exam in the morning, so limited time.

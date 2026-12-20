@@ -92,6 +92,6 @@
 - Good-enough classification, summarisation and RAG still recommend Claude Haiku 5.5 over a flagship for about 99% savings. A benchmark supports it for RAG, but the other two are judgment.
 - deepseek-flash scores 75.8% on the agentic benchmark, but my smallest-model rule caps it at cheapest_that_works.
 - The rate limit and daily cap are in memory, so they reset on restart and aren't shared between servers until Supabase is in.
-- The intake has only been tested against a fake Gemini so far, not the real API.
+- The intake has had only one test against the real Gemini API so far, using the brief's example. It worked: two workloads in about 3 seconds, with guesses marked as inferred. Messier descriptions are still untested.
 
 **Tomorrow:** Back the rate limit and spend cap with Supabase; build the results page with a shareable link and preview image.

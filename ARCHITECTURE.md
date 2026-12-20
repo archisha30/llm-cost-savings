@@ -18,6 +18,8 @@ Each lever is applied to the cost left over by the one before:
 
 Each lever's saving is the cost before it minus the cost after it. Because each step starts from the previous step's result, the five savings add up exactly to today's cost minus the final cost, and no dollar is counted twice. A test checks this for every model, task type and requirement.
 
+The steps are calculated on unrounded numbers. The bill after each step is then rounded to cents, and each saving is the difference between two rounded bills. The rounded savings therefore still add up to the rounded total, to the cent.
+
 Imagine instead that caching and batch were each measured against today's bill on its own. Each would claim the same dollars, because caching makes the bill smaller and batch then discounts a smaller bill. The total would come out higher than the real saving.
 
 The order also follows how the decisions depend on each other:

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PRICES } from "../pricing/prices";
 import { TASK_TYPES, type WorkloadLine } from "../types";
+import { roundCents } from "./money";
 import { optimizeLine, optimizeWorkload, type LineResult } from "./optimize";
 
 // These tests use the real tables (prices.ts, checked 2026-12-17, and
@@ -21,12 +22,12 @@ const line = (overrides: Partial<WorkloadLine>): WorkloadLine => ({
   ...overrides,
 });
 
-const sumOfLevers = (r: LineResult) =>
-  r.leverSavings.downgrade +
-  r.leverSavings.caching +
-  r.leverSavings.batch +
-  r.leverSavings.routing +
-  r.leverSavings.commitment;
+// Counted in whole cents, so "exactly equal" means equal to the cent and is
+// not upset by floating-point dust such as 0.1 + 0.2.
+const cents = (usd: number) => Math.round(usd * 100);
+const sumOfLeversInCents = (r: LineResult) =>
+  Object.values(r.leverSavings).reduce((sum, saving) => sum + cents(saving), 0);
+const totalSavingInCents = (r: LineResult) => cents(r.baselineCost) - cents(r.finalCost);
 
 describe("optimizeLine", () => {
   it("frontier requirement: keeps the model, no downgrade", () => {
@@ -34,14 +35,15 @@ describe("optimizeLine", () => {
     // No downgrade, cache or batch. Routing: 30% of requests go to Haiku 5.5
     // ($0.10 / $0.50): 1000 × (1000×0.1 + 1000×0.5) / 1M = $0.60.
     //   0.7 × 48 + 0.3 × 0.60 = 33.60 + 0.18 = $33.78, so routing saves $14.22.
-    // Commitment: 20% of 33.78 = $6.756, final = $27.024.
+    // Commitment: final = 80% of 33.78 = 27.024, rounded to $27.02, so it
+    // saves 33.78 - 27.02 = $6.76.
     const r = optimizeLine(line({}));
     expect(r.recommendedModel).toEqual({ provider: "Anthropic", model: "Claude Fable 5.2" });
-    expect(r.baselineCost).toBeCloseTo(48, 6);
+    expect(r.baselineCost).toBe(48);
     expect(r.leverSavings.downgrade).toBe(0);
-    expect(r.leverSavings.routing).toBeCloseTo(14.22, 6);
-    expect(r.leverSavings.commitment).toBeCloseTo(6.756, 6);
-    expect(r.finalCost).toBeCloseTo(27.024, 6);
+    expect(r.leverSavings.routing).toBe(14.22);
+    expect(r.leverSavings.commitment).toBe(6.76);
+    expect(r.finalCost).toBe(27.02);
   });
 
   it("cheapest requirement on a frontier model: downgrades", () => {
@@ -62,10 +64,10 @@ describe("optimizeLine", () => {
       }),
     );
     expect(r.recommendedModel).toEqual({ provider: "Mistral", model: "Ministral 3 (3B)" });
-    expect(r.baselineCost).toBeCloseTo(120, 6);
-    expect(r.leverSavings.downgrade).toBeCloseTo(118.9, 6);
-    expect(r.leverSavings.commitment).toBeCloseTo(0.22, 6);
-    expect(r.finalCost).toBeCloseTo(0.88, 6);
+    expect(r.baselineCost).toBe(120);
+    expect(r.leverSavings.downgrade).toBe(118.9);
+    expect(r.leverSavings.commitment).toBe(0.22);
+    expect(r.finalCost).toBe(0.88);
     expect(r.top3Options[0].model).toBe("Ministral 3 (3B)");
     expect(r.top3Options).toHaveLength(3);
   });
@@ -77,7 +79,8 @@ describe("optimizeLine", () => {
     //   After downgrade: 1000 × 10,000 × 0.1 / 1M = $1.00.
     // Caching half the input on Haiku: 90% reads at $0.01, 10% writes at $0.125
     //   = $0.0215 per 1M cached tokens.
-    //   1000 × (5000×0.1 + 5000×0.0215) / 1M = $0.6075, so caching saves $0.3925.
+    //   1000 × (5000×0.1 + 5000×0.0215) / 1M = $0.6075, rounded to $0.61,
+    //   so caching saves $0.39.
     // On Fable's cache prices (0.9×0.2 + 0.1×10 = 1.18) it would have been
     //   80 - 1000 × (5000×8 + 5000×1.18) / 1M = 80 - 45.90 = $34.10. We must not get that.
     const r = optimizeLine(
@@ -90,8 +93,8 @@ describe("optimizeLine", () => {
       }),
     );
     expect(r.recommendedModel.model).toBe("Claude Haiku 5.5");
-    expect(r.leverSavings.downgrade).toBeCloseTo(79, 6);
-    expect(r.leverSavings.caching).toBeCloseTo(0.3925, 6);
+    expect(r.leverSavings.downgrade).toBe(79);
+    expect(r.leverSavings.caching).toBe(0.39);
     expect(r.leverSavings.caching).not.toBeCloseTo(34.1, 1);
   });
 
@@ -99,7 +102,7 @@ describe("optimizeLine", () => {
     // Same $48 Fable line as the first test. With 0% batchable, no batch saving.
     // With 50% batchable at a 50% discount: 48 × 0.5 × 0.5 = $12.
     expect(optimizeLine(line({ batchableShare: 0 })).leverSavings.batch).toBe(0);
-    expect(optimizeLine(line({ batchableShare: 0.5 })).leverSavings.batch).toBeCloseTo(12, 6);
+    expect(optimizeLine(line({ batchableShare: 0.5 })).leverSavings.batch).toBe(12);
   });
 
   it("routing is 0 when a downgrade happened", () => {
@@ -119,14 +122,13 @@ describe("optimizeLine", () => {
     // 2000 requests of 4000 in / 500 out, 75% cached prefix, 40% batchable.
     //   Baseline:   2000 × (4000×8 + 500×40) / 1M                      = $104.00
     //   Caching:    3000 cached tokens at 0.9×0.2 + 0.1×10 = 1.18
-    //               2000 × (1000×8 + 3000×1.18 + 500×40) / 1M          = $63.08  (saves $40.92)
-    //   Batch:      63.08 × (1 - 0.4×0.5)                              = $50.464 (saves $12.616)
+    //               2000 × (1000×8 + 3000×1.18 + 500×40) / 1M          = $63.08 (saves $40.92)
+    //   Batch:      63.08 × (1 - 0.4×0.5) = 50.464                     → $50.46 (saves $12.62)
     //   Routing:    Haiku after caching and batch:
-    //               2000 × (1000×0.1 + 3000×0.0215 + 500×0.5) / 1M × 0.8 = $0.6632
-    //               0.7 × 50.464 + 0.3 × 0.6632                        = $35.52376 (saves $14.94024)
-    //   Commitment: 20% of 35.52376                                    = $7.104752
-    //   Final:      35.52376 - 7.104752                                = $28.419008
-    //   Levers: 0 + 40.92 + 12.616 + 14.94024 + 7.104752 = 75.580992 = 104 - 28.419008
+    //               2000 × (1000×0.1 + 3000×0.0215 + 500×0.5) / 1M × 0.8 = 0.6632
+    //               0.7 × 50.464 + 0.3 × 0.6632 = 35.52376             → $35.52 (saves $14.94)
+    //   Commitment: 35.52376 × 0.8 = 28.419008                         → $28.42 (saves $7.10)
+    //   Levers: 0 + 40.92 + 12.62 + 14.94 + 7.10 = 75.58 = 104 - 28.42
     const r = optimizeLine(
       line({
         requestsPerMonth: 2000,
@@ -137,13 +139,13 @@ describe("optimizeLine", () => {
         batchableShare: 0.4,
       }),
     );
-    expect(r.baselineCost).toBeCloseTo(104, 6);
-    expect(r.leverSavings.caching).toBeCloseTo(40.92, 6);
-    expect(r.leverSavings.batch).toBeCloseTo(12.616, 6);
-    expect(r.leverSavings.routing).toBeCloseTo(14.94024, 6);
-    expect(r.leverSavings.commitment).toBeCloseTo(7.104752, 6);
-    expect(r.finalCost).toBeCloseTo(28.419008, 6);
-    expect(Math.abs(r.baselineCost - r.finalCost - sumOfLevers(r))).toBeLessThan(0.01);
+    expect(r.baselineCost).toBe(104);
+    expect(r.leverSavings.caching).toBe(40.92);
+    expect(r.leverSavings.batch).toBe(12.62);
+    expect(r.leverSavings.routing).toBe(14.94);
+    expect(r.leverSavings.commitment).toBe(7.1);
+    expect(r.finalCost).toBe(28.42);
+    expect(sumOfLeversInCents(r)).toBe(totalSavingInCents(r));
   });
 
   it("the no-double-counting invariant holds for every model, task and requirement", () => {
@@ -163,9 +165,10 @@ describe("optimizeLine", () => {
               batchableShare: 0.3,
             }),
           );
-          expect(Math.abs(r.baselineCost - r.finalCost - sumOfLevers(r))).toBeLessThan(0.01);
+          expect(sumOfLeversInCents(r)).toBe(totalSavingInCents(r));
           for (const saving of Object.values(r.leverSavings)) {
-            expect(saving).toBeGreaterThanOrEqual(-1e-9);
+            expect(saving).toBeGreaterThanOrEqual(0);
+            expect(saving).toBe(roundCents(saving));
           }
         }
       }
@@ -186,15 +189,15 @@ describe("optimizeLine", () => {
         qualityRequirement: "cheapest",
       }),
     );
-    expect(r.baselineCost).toBeCloseTo(20, 6);
+    expect(r.baselineCost).toBe(20);
     expect(r.leverSavings).toEqual({
       downgrade: 0,
       caching: 0,
       batch: 0,
       routing: 0,
-      commitment: expect.closeTo(4, 6),
+      commitment: 4,
     });
-    expect(r.finalCost).toBeCloseTo(16, 6);
+    expect(r.finalCost).toBe(16);
   });
 });
 
@@ -219,12 +222,21 @@ describe("optimizeWorkload", () => {
         qualityRequirement: "cheapest",
       }),
     ]);
+    //   Commitment: (0.22 + 4) × 12 = $50.64 a year.
     expect(result.lines).toHaveLength(2);
-    expect(result.monthly.baselineCost).toBeCloseTo(140, 6);
-    expect(result.monthly.finalCost).toBeCloseTo(16.88, 6);
-    expect(result.monthly.savings).toBeCloseTo(123.12, 6);
-    expect(result.annual.baselineCost).toBeCloseTo(1680, 6);
-    expect(result.annual.finalCost).toBeCloseTo(202.56, 6);
-    expect(result.annual.leverSavings.commitment).toBeCloseTo((0.22 + 4) * 12, 6);
+    expect(result.monthly.baselineCost).toBe(140);
+    expect(result.monthly.finalCost).toBe(16.88);
+    expect(result.monthly.savings).toBe(123.12);
+    expect(result.annual.baselineCost).toBe(1680);
+    expect(result.annual.finalCost).toBe(202.56);
+    expect(result.annual.leverSavings.commitment).toBe(50.64);
+  });
+});
+
+describe("roundCents", () => {
+  it("rounds to whole cents and removes floating-point dust", () => {
+    expect(roundCents(27.024)).toBe(27.02);
+    expect(roundCents(6.756)).toBe(6.76);
+    expect(roundCents(48 - 33.78)).toBe(14.22);
   });
 });

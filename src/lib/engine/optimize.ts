@@ -3,6 +3,7 @@ import { PRICES } from "../pricing/prices";
 import type { ModelPrice } from "../pricing/types";
 import type { WorkloadLine } from "../types";
 import { currentMonthlyCost } from "./baseline";
+import { roundCents } from "./money";
 import { getTier, meetsRequirement, type QualityTier } from "./tiers";
 
 const TOKENS_PER_MILLION = 1_000_000;
@@ -150,6 +151,10 @@ function tradeOff(
  *   d) routing    - only if no downgrade happened
  *   e) commitment - Meterline's 20% off what is left
  *
+ * The steps are calculated on unrounded numbers. Each step's bill is then
+ * rounded to cents, and a saving is the difference between two rounded
+ * bills, so the rounded savings still add up to the rounded total.
+ *
  * Pure and deterministic: same line in, same result out.
  */
 export function optimizeLine(line: WorkloadLine): LineResult {
@@ -192,14 +197,24 @@ export function optimizeLine(line: WorkloadLine): LineResult {
   }
 
   // e) Commitment.
-  const finalCost = afterRouting * (1 - COMMITMENT_DISCOUNT);
+  const afterCommitment = afterRouting * (1 - COMMITMENT_DISCOUNT);
 
+  // The bill after each step, in cents-exact dollars.
+  const bill = {
+    today: roundCents(baselineCost),
+    downgrade: roundCents(afterDowngrade),
+    caching: roundCents(afterCaching),
+    batch: roundCents(afterBatch),
+    routing: roundCents(afterRouting),
+    commitment: roundCents(afterCommitment),
+  };
+  // roundCents here only removes floating-point dust such as 14.219999999999999.
   const leverSavings: LeverSavings = {
-    downgrade: baselineCost - afterDowngrade,
-    caching: afterDowngrade - afterCaching,
-    batch: afterCaching - afterBatch,
-    routing: afterBatch - afterRouting,
-    commitment: afterRouting - finalCost,
+    downgrade: roundCents(bill.today - bill.downgrade),
+    caching: roundCents(bill.downgrade - bill.caching),
+    batch: roundCents(bill.caching - bill.batch),
+    routing: roundCents(bill.batch - bill.routing),
+    commitment: roundCents(bill.routing - bill.commitment),
   };
 
   const bar = `your ${label(line.qualityRequirement)} bar for ${label(line.taskType)}`;
@@ -215,14 +230,14 @@ export function optimizeLine(line: WorkloadLine): LineResult {
   }
 
   return {
-    baselineCost,
-    finalCost,
+    baselineCost: bill.today,
+    finalCost: bill.commitment,
     recommendedModel: { provider: recommended.provider, model: recommended.model },
     oneSentenceReason,
     top3Options: options.slice(0, 3).map((o) => ({
       provider: o.price.provider,
       model: o.price.model,
-      monthlyCost: o.listCost,
+      monthlyCost: roundCents(o.listCost),
       tier: o.tier,
       tradeOff: tradeOff(o, current, baselineCost, line),
     })),
@@ -234,11 +249,11 @@ const LEVERS = ["downgrade", "caching", "batch", "routing", "commitment"] as con
 
 function scale(totals: Totals, factor: number): Totals {
   const leverSavings = { ...totals.leverSavings };
-  for (const lever of LEVERS) leverSavings[lever] *= factor;
+  for (const lever of LEVERS) leverSavings[lever] = roundCents(leverSavings[lever] * factor);
   return {
-    baselineCost: totals.baselineCost * factor,
-    finalCost: totals.finalCost * factor,
-    savings: totals.savings * factor,
+    baselineCost: roundCents(totals.baselineCost * factor),
+    finalCost: roundCents(totals.finalCost * factor),
+    savings: roundCents(totals.savings * factor),
     leverSavings,
   };
 }
@@ -253,10 +268,12 @@ export function optimizeWorkload(lines: WorkloadLine[]): WorkloadResult {
     leverSavings: { downgrade: 0, caching: 0, batch: 0, routing: 0, commitment: 0 },
   };
   for (const r of results) {
-    monthly.baselineCost += r.baselineCost;
-    monthly.finalCost += r.finalCost;
-    for (const lever of LEVERS) monthly.leverSavings[lever] += r.leverSavings[lever];
+    monthly.baselineCost = roundCents(monthly.baselineCost + r.baselineCost);
+    monthly.finalCost = roundCents(monthly.finalCost + r.finalCost);
+    for (const lever of LEVERS) {
+      monthly.leverSavings[lever] = roundCents(monthly.leverSavings[lever] + r.leverSavings[lever]);
+    }
   }
-  monthly.savings = monthly.baselineCost - monthly.finalCost;
+  monthly.savings = roundCents(monthly.baselineCost - monthly.finalCost);
   return { lines: results, monthly, annual: scale(monthly, MONTHS_PER_YEAR) };
 }

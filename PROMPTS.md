@@ -42,7 +42,7 @@ MODEL
 - Groq | gpt-oss-120b | flagship
 - Groq | gpt-oss-20b | small
 6. If the text names a listed model, use it and mark it "stated".
-7. If it names an unlisted or older model, or a class such as "GPT-4-class", use the same provider's mid model, or its small model if the text says mini, small, lite or similar. If that provider has no mid model, use its flagship. Mark it "inferred".
+7. If it names an unlisted or older model, or a class such as "GPT-4-class", use the same provider's mid model, or its small model if the text says mini, small, lite or similar. If that provider has no mid model, use its flagship. Mark it "inferred". If it gives only a provider or brand ("claude", "openai"), use that provider's mid model, even when they ask for the cheapest or best option: that request describes what they want next (qualityRequirement), not the model they use today.
 8. If the text names no model for a job, use the model from another job in the text, otherwise OpenAI | gpt-6.2-sol. Mark it "inferred".
 
 VOLUME
@@ -278,6 +278,7 @@ Google's docs advise leaving number ranges out of the response schema, because t
 | 3-4. Stated or inferred, inferred when unsure | The user has to see which numbers are guesses. Marking a stated value as inferred costs them a glance; the reverse hides a guess. |
 | 5. Only pairs from the list | The engine can only price models in the table. |
 | 6-7. Unlisted or older models map to the same provider's mid model | Users say "GPT-4-class", which is not in the table. Mapping to the mid model, not the flagship, avoids inflating today's cost and so the savings. |
+| 7. A bare brand name means the mid model | Added after a real failure: "claude ... cheapest option pls" was read as "we use the cheapest Claude today". See Attempt 1 below. |
 | 8. A default model | The form needs a model on every line, and the badge tells the user to check it. |
 | 9. Turn volumes into monthly numbers, and mark scheduled jobs inferred | The engine works per month. "A nightly job that tags 200k tickets" could mean 200k a night or 200k in total, which changes the cost 30 times, so the user has to confirm it. |
 | 10-11. Fixed default volume and token counts | Fixed defaults give the same text similar answers each time. The numbers are my assumptions, not measurements. |
@@ -287,8 +288,23 @@ Google's docs advise leaving number ranges out of the response schema, because t
 
 ## What didn't work
 
-### Attempt 1
+On 2026-12-21 I ran messy descriptions through the real Gemini model, not a mock. Every answer that came back passed the schema. The problems were wrong meanings and failed calls, which a schema can't fix.
 
-### Attempt 2
+### Attempt 1: the first prompt mixed up "what I want" with "what I use"
 
-### Attempt 3
+Input: *"Every week we summarise about 3k support calls with claude, transcripts are around 8k tokens each. cheapest option pls"*
+
+The prompt had a rule for older models ("use the provider's mid model"), but none for a bare brand name. The model read "cheapest option" and set today's model to Claude Haiku 5.5, the cheapest Claude. That is valid JSON and wrong: Haiku's list price is a twentieth of Sonnet's, so today's bill, and any saving, would look far too small.
+
+### Attempt 2: telling it what not to do
+
+I added: "A wish for a cheap or high-quality option sets qualityRequirement only; it never changes which model they use today." Both calls that got an answer still said Haiku. The sentence ruled out a reason but never said which model to pick instead.
+
+### Attempt 3: naming the case and the answer (kept)
+
+I replaced it with a direct rule: if the text gives only a provider or brand ("claude", "openai"), use that provider's mid model, even when they ask for the cheapest or best option. All 4 repeat calls then returned Claude Sonnet 5.5 with a "cheapest" requirement. The brief's example and a "gpt-4o-mini" example still came back right.
+
+### Still not solved
+
+- **A stated bill is ignored.** For "we spend like $4k a month on openai", the prompt has no field for spend, so it returns the default 10,000 requests, marked "inferred". The user has to correct it.
+- **Gemini is sometimes unavailable.** Several test calls failed with HTTP 503, and sending 22 at once hit its rate limit (HTTP 429). No prompt can fix that, which is why every failure falls back to the manual form.

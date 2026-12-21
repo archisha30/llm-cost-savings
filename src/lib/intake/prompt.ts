@@ -21,7 +21,7 @@ MODEL
 5. provider and model must be one pair from this list (provider | model | size):
 ${modelList}
 6. If the text names a listed model, use it and mark it "stated".
-7. If it names an unlisted or older model, or a class such as "GPT-4-class", use the same provider's mid model, or its small model if the text says mini, small, lite or similar. If that provider has no mid model, use its flagship. Mark it "inferred".
+7. If it names an unlisted or older model, or a class such as "GPT-4-class", use the same provider's mid model, or its small model if the text says mini, small, lite or similar. If that provider has no mid model, use its flagship. Mark it "inferred". If it gives only a provider or brand ("claude", "openai"), use that provider's mid model, even when they ask for the cheapest or best option: that request describes what they want next (qualityRequirement), not the model they use today.
 8. If the text names no model for a job, use the model from another job in the text, otherwise OpenAI | gpt-6.2-sol. Mark it "inferred".
 
 VOLUME

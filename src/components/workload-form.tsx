@@ -18,6 +18,7 @@ import type { WorkloadLine } from "@/lib/types";
 import { IntakeBox } from "./intake-box";
 import { fieldId, FOCUS_RING, LineFields } from "./line-fields";
 import { ResultsView } from "./results-view";
+import { SaveReport } from "./save-report";
 
 const SECONDARY_BUTTON = `rounded-md border border-zinc-500 px-4 py-2 font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 ${FOCUS_RING}`;
 const PRIMARY_BUTTON = `rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-60 ${FOCUS_RING}`;
@@ -181,8 +182,9 @@ function Form({ intakeEnabled }: { intakeEnabled: boolean }) {
         {submitted && headline(submitted.result.monthly)}
       </p>
       {submitted && (
-        <section aria-label="Result">
+        <section aria-label="Result" className="flex flex-col gap-8">
           <ResultsView lines={submitted.lines} result={submitted.result} />
+          <SaveReport lines={submitted.lines} result={submitted.result} />
         </section>
       )}
     </div>

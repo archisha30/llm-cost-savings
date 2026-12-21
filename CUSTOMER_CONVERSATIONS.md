@@ -34,7 +34,8 @@ These are my own readings of two short conversations, not findings.
 
 - **Flat monthly amounts look like subscriptions, not API bills.** I didn't confirm this with either of them. If it's right, neither is the target user in GTM.md, who pays per token.
 - **The tool has nothing for people on a subscription.** Rightsize prices API usage only. Someone who keeps reaching a plan's limit has a different question: would paying per token cost more or less than the plan?
-- **Price isn't the only worry.** Both of them brought up mistakes. Saahi caught his by running a test, and his reason for staying was that it makes things easier, not what it costs. Pranav's reason was better grades. That fits a choice already in the product: it warns people to re-test their prompts before switching to a cheaper model from another provider.
+- **Price isn't the only worry.** Both of them brought up mistakes. Saahi caught his by running a test. That fits a choice already in the product: it warns people to re-test their prompts before switching to a cheaper model from another provider.
+- **They stay for the results.** Saahi said it makes things easier and Pranav said it helps with grades. Neither gave price as the reason.
 
 **What it changed in the product:** nothing yet. Both conversations came too late in the week.
 

@@ -4,6 +4,8 @@ Rightsize shows engineers and founders what their LLM API workloads cost today, 
 
 **Live:** https://llm-cost-savings.vercel.app
 
+**Demo video (1:21, captions, no sound):** https://youtu.be/BcSBgxrwJis
+
 ## Screenshots
 
 ![Form for describing each LLM workload](docs/screenshots/form.png)

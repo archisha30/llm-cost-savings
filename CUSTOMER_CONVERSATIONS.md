@@ -1,21 +1,32 @@
 # Customer Conversations
 
-**This file is incomplete.** The brief asks for three conversations of 10 to 15 minutes, each with at least three direct quotes. I have short notes from two people, and I didn't write down their exact words. So everything below is paraphrased, there are no quotes, and there is no third conversation. I chose to leave the gaps visible instead of filling them with things nobody said.
+**This file is incomplete.** The brief asks for three conversations of 10 to 15 minutes, each with at least three direct quotes. I spoke to two people, and both conversations were short. The quotes are their own words: three from Saahi, but only one from Pranav. The rest is paraphrased from my notes. There is no third conversation. I chose to leave the gaps visible instead of filling them with things nobody said.
 
 ## 1. Pranav
 
-- **Uses:** Claude, for studying and coding
-- **Spend:** about $20 a month
-- **Role and company stage:** not recorded
+- **Role:** student, so there is no company stage
+- **Spend:** $20 a month for Claude (I didn't confirm whether that is a plan or API usage)
+- **Uses it:** daily
 
-**What Pranav told me, paraphrased:** It is used for studying and coding, with two complaints: the taxes added to the price, and that it can make mistakes.
+**What Pranav told me, paraphrased:** right now it is for preparing for an interview on 22 December, and for studying and taking mock tests for an exam on 23 December. It is also used for coding. There were two complaints: the taxes added to the price, and that it can make mistakes.
+
+**In Pranav's words:**
+
+- On why they use it: "it teaches and helps me get good grades"
 
 ## 2. Saahi
 
-- **Role:** runs a startup (stage and size not recorded)
-- **Spend:** about $200 a month
+- **Role:** founder of ShareSaathi (stage and team size not recorded)
+- **Spend:** $200 a month for Claude (I didn't confirm whether that is a plan or API usage)
+- **Last used it:** 20 December 2026
 
-**What Saahi told me, paraphrased:** Saahi uses it for the startup and for everyday tasks, projects, exams and tests, regularly reaches the usage limit, and finds it very helpful.
+**What Saahi told me, paraphrased:** he uses it for the startup and for everyday tasks, projects, exams and tests, and he uses it up to its limit.
+
+**In his words:**
+
+- On the last time he used it: "it got a bug"
+- On what he did about it: "noticed when running a test, then fixed it"
+- On why he stays: "it makes things easier and better"
 
 ## What I take from this
 
@@ -23,7 +34,7 @@ These are my own readings of two short conversations, not findings.
 
 - **Flat monthly amounts look like subscriptions, not API bills.** I didn't confirm this with either of them. If it's right, neither is the target user in GTM.md, who pays per token.
 - **The tool has nothing for people on a subscription.** Rightsize prices API usage only. Someone who keeps reaching a plan's limit has a different question: would paying per token cost more or less than the plan?
-- **Price isn't the only worry.** Pranav raised mistakes as well as cost. That fits a choice already in the product: it warns people to re-test their prompts before switching to a cheaper model from another provider.
+- **Price isn't the only worry.** Both of them brought up mistakes. Saahi caught his by running a test, and his reason for staying was that it makes things easier, not what it costs. Pranav's reason was better grades. That fits a choice already in the product: it warns people to re-test their prompts before switching to a cheaper model from another provider.
 
 **What it changed in the product:** nothing yet. Both conversations came too late in the week.
 

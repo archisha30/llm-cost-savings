@@ -15,7 +15,7 @@ The two to read first, both in `src/lib/engine/optimize.test.ts`:
 - "lever savings add up exactly to baseline minus final (no double counting)"
 - "the no-double-counting invariant holds for every model, task and requirement"
 
-There are 80 tests below. Names with `%s` run once per example, so Vitest reports a higher total.
+There are 83 tests below. Names with `%s` run once per example, so Vitest reports a higher total.
 
 ## `src/lib/engine/optimize.test.ts`
 
@@ -92,6 +92,16 @@ Run it: `npx vitest run src/lib/intake/intake.test.ts`
 - handleIntake: stops calling the LLM once today's budget is used, and starts again the next day
 - createMemoryLimits: counts money set aside by calls still running, and gives back what wasn't used
 - kill switch: is on only with a key and without INTAKE_ENABLED=false
+
+## `src/lib/intake/gemini.test.ts`
+
+**LLM call.** One retry when Gemini is overloaded, and no retry for other errors.
+
+Run it: `npx vitest run src/lib/intake/gemini.test.ts`
+
+- createGeminiCaller: tries once more when Gemini is overloaded
+- createGeminiCaller: gives up after the second try
+- createGeminiCaller: does not repeat other errors, such as a rate limit
 
 ## `src/lib/reports/handlers.test.ts`
 

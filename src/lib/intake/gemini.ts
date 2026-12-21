@@ -43,24 +43,29 @@ type Interaction = {
 /** Calls Gemini through its Interactions API. Throws on any HTTP error or unfinished answer. */
 export function createGeminiCaller(apiKey: string): CallLlm {
   return async ({ system, user, schema, signal }) => {
-    const response = await fetch(GEMINI_URL, {
-      method: "POST",
-      signal,
-      headers: {
-        "Content-Type": "application/json",
-        "Api-Revision": "2026-05-20",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        model: INTAKE_MODEL,
-        system_instruction: system,
-        input: user,
-        response_format: { type: "text", mime_type: "application/json", schema },
-        generation_config: { thinking_level: "minimal", max_output_tokens: MAX_OUTPUT_TOKENS },
-        // By default Google keeps every request for later retrieval. We don't need that.
-        store: false,
-      }),
-    });
+    const send = () =>
+      fetch(GEMINI_URL, {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          "Api-Revision": "2026-05-20",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          model: INTAKE_MODEL,
+          system_instruction: system,
+          input: user,
+          response_format: { type: "text", mime_type: "application/json", schema },
+          generation_config: { thinking_level: "minimal", max_output_tokens: MAX_OUTPUT_TOKENS },
+          // By default Google keeps every request for later retrieval. We don't need that.
+          store: false,
+        }),
+      });
+    // 503 means Gemini is briefly overloaded, so one more try often works. The
+    // caller's timeout covers both tries.
+    let response = await send();
+    if (response.status === 503) response = await send();
     if (!response.ok) throw new Error(`Gemini returned HTTP ${response.status}`);
 
     const body = (await response.json()) as Interaction;

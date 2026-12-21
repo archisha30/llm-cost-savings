@@ -1,5 +1,70 @@
 # Architecture
 
+## System diagram
+
+```mermaid
+flowchart TD
+  V[Visitor's browser] -->|types a description| I[POST /api/intake]
+  I -->|limits and spend cap| DB[(Neon Postgres)]
+  I -->|prompt + JSON schema| G[Gemini Flash-Lite]
+  G -->|JSON, checked with Zod| I
+  I -->|form lines, guesses marked| V
+  V -->|user reviews and submits| E[Cost engine, in the browser]
+  E --> R[Results]
+  R -->|Create a share link| P[POST /api/reports]
+  P -->|recalculates and saves| DB
+  R -->|Email me this report| L[POST /api/leads]
+  L -->|saves the lead| DB
+  L -->|sends the link| M[Resend]
+  DB --> S["/r/id: public page and preview image"]
+```
+
+## From plain English to the final report
+
+1. The visitor describes their usage, or fills in the form by hand.
+2. `/api/intake` checks that the intake is on, the text is at most 1,000 characters, this IP is within its limit and there is budget left. Only then does it call Gemini.
+3. The answer must match a strict Zod schema. If one value is wrong, the whole answer is rejected and the visitor sees a message. The manual form always works.
+4. The lines fill in the form, with guesses marked "inferred". **Nothing is calculated until the visitor submits.**
+5. The cost engine runs in the browser. It is plain TypeScript with no AI, so results are instant and repeatable.
+6. Sharing sends only the workload lines. The server runs the same engine again, so nobody can publish a report with made-up savings.
+7. The report is saved with its result, so a shared link keeps its numbers when prices change.
+8. Emails and company names go in a separate `leads` table. The public page only reads `reports`, so it has no way to show them.
+
+## Why this stack
+
+| Choice | Why |
+| --- | --- |
+| Next.js | A shared link needs its preview tags in the HTML the server sends, because social sites don't run JavaScript. A browser-only React app can't do that. |
+| Strict TypeScript and Zod | TypeScript checks my own code. Zod checks what comes from outside: forms, saved data and the LLM. The types come from the schemas, so there is one definition. |
+| Neon Postgres | The limits need one shared place that can check and update a count in a single step. It connects to Vercel directly. I planned Supabase, but my free projects were already used. |
+| Gemini Flash-Lite | Filling in a form is a small job, and it was Google's cheapest Flash model without a shutdown date. |
+| Tailwind | Fast to build with, and no component library to download. |
+
+## Keeping LLM cost and latency bounded
+
+| Limit | Value | When it is hit |
+| --- | --- | --- |
+| Input length | 1,000 characters | Rejected before any call |
+| Output length | 4,096 tokens | A cut-off answer fails the schema and is rejected |
+| Time | 10 seconds | The visitor gets a message and uses the form |
+| Requests per IP | 5 per clock hour | HTTP 429 and a message |
+| Spend | **$1 a day**, under the brief's $5 | The intake is off until midnight UTC. Everything else still works. |
+| Kill switch | `INTAKE_ENABLED=false` | The box disappears |
+
+The spend cap reserves the most a call could cost **before** making it, then corrects it to the real cost. Adding costs up afterwards would let several calls at the same moment all pass the check. In Postgres, checking and reserving is one statement. If the database can't be reached, no call is made.
+
+The other endpoints are limited too: 20 saved reports and 5 emails per IP per clock hour. The lead form also has a hidden field that only bots fill in. IP addresses are stored only as hashes. This is a basic precaution, because a hash of an IP can be guessed by trying them all.
+
+## What I'd change for 10,000 reports a day
+
+10,000 reports a day is about 7 a minute, which Postgres handles easily. The engine runs in the browser, so it costs nothing extra. What would change:
+
+1. **Spend cap:** at under a tenth of a cent per intake, 10,000 cost up to $10 a day. I'd raise the cap and cache answers for identical descriptions.
+2. **Email:** move sending to a queue with retries, so a slow provider doesn't hold up the visitor.
+3. **Preview images and shared pages:** cache them. A report never changes, so it only needs to be built once.
+4. **Rate limits:** move to Redis or Vercel's firewall, and delete old rows. Now they stay forever.
+5. **Offices behind one IP:** add a bot check instead of a low limit per IP.
+
 ## Cost engine
 
 `src/lib/engine/optimize.ts` takes one workload line (a model, a task type, monthly volume, average tokens, a quality requirement, and how much of the traffic is cacheable or batchable). It returns today's cost, the optimized cost, a recommended model, its top 3 options, and the saving from each lever in USD a month. `optimizeWorkload` runs it on every line and adds up monthly and annual totals. It is a pure function: no I/O, and the same input always gives the same output.

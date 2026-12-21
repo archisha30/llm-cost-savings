@@ -20,9 +20,9 @@ export interface IntakeLimits {
 }
 
 /**
- * TODO(tomorrow): back this with Supabase. In memory, the counts are lost on
- * every restart, and on Vercel each server instance keeps its own, so the
- * limits only hold fully when a single server is running.
+ * For tests and local development without a database. The counts are lost on
+ * every restart and each server instance keeps its own, so the live site uses
+ * createDbLimits (src/lib/server/limits.ts) instead.
  */
 export function createMemoryLimits(now: () => number = Date.now): IntakeLimits {
   const requestTimes = new Map<string, number[]>();

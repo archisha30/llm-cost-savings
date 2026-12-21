@@ -1,6 +1,7 @@
 // The logic behind POST /api/intake. Everything it depends on is passed in,
 // so tests can run it without a network, an API key or a clock.
 import { maxCallCostUsd, usageCostUsd, type CallLlm } from "./gemini";
+import { clientIp } from "../server/limits";
 import type { IntakeLimits } from "./limits";
 import { INTAKE_SYSTEM_PROMPT } from "./prompt";
 import {
@@ -75,9 +76,7 @@ export async function handleIntake(
   const input = IntakeRequestSchema.safeParse(await request.json().catch(() => null));
   if (!input.success) return fail("bad_request");
 
-  // On Vercel this header is set by the platform, so a caller can't fake it.
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
-  if (!(await limits.allowRequest(ip))) return fail("rate_limited");
+  if (!(await limits.allowRequest(clientIp(request)))) return fail("rate_limited");
 
   const prompt = {
     system: INTAKE_SYSTEM_PROMPT,

@@ -101,3 +101,26 @@
 - The intake has had only one test against the real Gemini API so far, using the brief's example. It worked: two workloads in about 3 seconds, with guesses marked as inferred. Messier descriptions are still untested.
 
 **Tomorrow:** Results page, deploy, required docs, submit. Exam in the morning, so limited time.
+
+## Day 7 — 2026-12-21
+**Hours worked:** 4
+**Shipped today:**
+- Results page: headline savings, a bar for each lever, a card per workload with its reason and top 3 models, and honest messages when there is little or nothing to save.
+- Shareable reports at `/r/<id>` with a preview image showing the yearly saving. The server recalculates the savings, and emails and company names never appear on the page.
+- Email capture after the results, with the report link sent through Resend.
+- The intake rate limit and the $1 daily cap now live in Neon Postgres, so every server shares them. I planned Supabase, but both of my free projects were in use.
+- The live site on Vercel, with the AI intake on. Lighthouse mobile: Performance 99 to 100, Accessibility 100, Best Practices 100.
+- An intake prompt fix and one retry when Gemini is overloaded.
+- README, architecture, tests, go-to-market, unit economics, metrics, landing copy and retro. Used Claude Code to write the code and tests, and the first drafts of these documents.
+
+**Learned:**
+- A schema checks the shape of an AI answer, not its meaning. "Cheapest option pls" came back as valid JSON that said the team already uses the cheapest Claude model.
+- Telling the model what not to do didn't fix that. Naming the exact case and the right answer did.
+- Settings changed in Vercel do nothing until the next deploy.
+
+**Stuck on:**
+- Customer conversations. I have short notes from two people and no third conversation, because I started asking far too late. CUSTOMER_CONVERSATIONS.md says exactly what is missing.
+- Gemini sometimes returns HTTP 503. One retry helps, and the manual form covers the rest.
+- Resend only delivers to my own address until I verify a domain. The page shows the link either way.
+
+**Tomorrow:** Submitted. Next would be three proper conversations with people who pay an API bill, and a usage-file import so nobody has to guess token counts.

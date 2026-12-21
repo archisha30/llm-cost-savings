@@ -8,7 +8,7 @@ import {
 } from "@/lib/form/workload-form";
 import { QUALITY_REQUIREMENTS, TASK_TYPES } from "@/lib/types";
 
-const TASK_LABELS: Record<(typeof TASK_TYPES)[number], string> = {
+export const TASK_LABELS: Record<(typeof TASK_TYPES)[number], string> = {
   chat: "Chat",
   classification_extraction: "Classification or extraction",
   summarisation: "Summarisation",

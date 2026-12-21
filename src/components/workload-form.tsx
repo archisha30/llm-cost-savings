@@ -13,9 +13,11 @@ import {
   type FormLine,
 } from "@/lib/form/workload-form";
 import type { IntakeLine } from "@/lib/intake/schema";
+import { headline } from "@/lib/results/format";
 import type { WorkloadLine } from "@/lib/types";
 import { IntakeBox } from "./intake-box";
 import { fieldId, FOCUS_RING, LineFields } from "./line-fields";
+import { ResultsView } from "./results-view";
 
 const SECONDARY_BUTTON = `rounded-md border border-zinc-500 px-4 py-2 font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 ${FOCUS_RING}`;
 const PRIMARY_BUTTON = `rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-60 ${FOCUS_RING}`;
@@ -39,13 +41,19 @@ export function WorkloadForm({ intakeEnabled }: { intakeEnabled: boolean }) {
 /** key is only for React and element ids: it stays the same when other lines are removed. */
 type KeyedLine = { key: number; line: FormLine };
 
+/**
+ * A result with the exact lines it was calculated from. The engine's result doesn't
+ * say which model or task each line had, so the two are kept together.
+ */
+type Submission = { lines: WorkloadLine[]; result: WorkloadResult };
+
 function Form({ intakeEnabled }: { intakeEnabled: boolean }) {
   const [lines, setLines] = useState<KeyedLine[]>(() =>
     loadLines().map((line, key) => ({ key, line })),
   );
   const nextKey = useRef(lines.length);
   const [errors, setErrors] = useState<Record<number, FieldErrors>>({});
-  const [result, setResult] = useState<WorkloadResult | null>(null);
+  const [submitted, setSubmitted] = useState<Submission | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => saveLines(lines.map((l) => l.line)), [lines]);
@@ -65,13 +73,13 @@ function Form({ intakeEnabled }: { intakeEnabled: boolean }) {
       return { ...all, [key]: remaining };
     });
     // An old result would no longer match what is in the form.
-    setResult(null);
+    setSubmitted(null);
   }
 
   function addLine() {
     const key = nextKey.current++;
     setLines((all) => [...all, { key, line: emptyLine() }]);
-    setResult(null);
+    setSubmitted(null);
   }
 
   /** Replaces the form with the AI's lines. Nothing is calculated until the user submits. */
@@ -79,12 +87,12 @@ function Form({ intakeEnabled }: { intakeEnabled: boolean }) {
     const filled = intakeLines.map((l) => ({ key: nextKey.current++, line: fromIntake(l) }));
     setLines(filled);
     setErrors({});
-    setResult(null);
+    setSubmitted(null);
   }
 
   function removeLine(key: number) {
     setLines((all) => all.filter((l) => l.key !== key));
-    setResult(null);
+    setSubmitted(null);
     // The button that had focus is gone, so move focus somewhere useful.
     addButton.current?.focus();
   }
@@ -102,7 +110,7 @@ function Form({ intakeEnabled }: { intakeEnabled: boolean }) {
 
     const firstBadLine = lines.find((l) => found[l.key]);
     if (firstBadLine) {
-      setResult(null);
+      setSubmitted(null);
       // Take keyboard and screen-reader users to the first problem.
       const firstBadField = FIELD_ORDER.find((f) => found[firstBadLine.key][f]);
       if (firstBadField) {
@@ -110,7 +118,7 @@ function Form({ intakeEnabled }: { intakeEnabled: boolean }) {
       }
       return;
     }
-    setResult(optimizeWorkload(valid));
+    setSubmitted({ lines: valid, result: optimizeWorkload(valid) });
   }
 
   const inferredCount = lines.reduce((count, l) => count + l.line.inferred.length, 0);
@@ -167,19 +175,16 @@ function Form({ intakeEnabled }: { intakeEnabled: boolean }) {
         </div>
       </form>
 
-      <section aria-live="polite" aria-label="Result">
-        {result && (
-          <>
-            <h2 className="mb-2 text-lg font-semibold">Result</h2>
-            <pre
-              tabIndex={0}
-              className={`max-h-[32rem] overflow-auto rounded-lg bg-zinc-100 p-4 text-sm dark:bg-zinc-900 ${FOCUS_RING}`}
-            >
-              {JSON.stringify(result, null, 2)}
-            </pre>
-          </>
-        )}
-      </section>
+      {/* Always on the page, so screen readers notice when the text changes. Only the
+          headline is read out, not the whole result. */}
+      <p role="status" className="sr-only">
+        {submitted && headline(submitted.result.monthly)}
+      </p>
+      {submitted && (
+        <section aria-label="Result">
+          <ResultsView lines={submitted.lines} result={submitted.result} />
+        </section>
+      )}
     </div>
   );
 }
